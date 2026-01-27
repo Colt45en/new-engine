@@ -1,0 +1,40 @@
+name: Check branch-protection
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '0 10 * * 1' # weekly check (Mon 10:00 UTC)
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify-protection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch protection via API
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const branches = ['main','develop'];
+            const required = ['lint','backend-tests'];
+            for (const branch of branches) {
+              try {
+                const { data } = await github.repos.getBranchProtection({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  branch,
+                });
+                const contexts = data.required_status_checks && data.required_status_checks.contexts || [];
+                const missing = required.filter(r => !contexts.includes(r));
+                if (missing.length) {
+                  core.setFailed(`Branch protection for ${branch} is missing required checks: ${missing.join(', ')}`);
+                } else {
+                  core.info(`Branch protection for ${branch} includes required checks.`);
+                }
+              } catch (err) {
+                core.setFailed(`Unable to read branch protection for ${branch}: ${err.message}`);
+              }
+            }

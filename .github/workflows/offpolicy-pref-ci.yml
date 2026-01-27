@@ -1,0 +1,26 @@
+name: offpolicy-pref-ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  smoke:
+    name: Smoke test (offpolicy_pref_rl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest ruff torch --quiet
+      - name: Run ruff
+        run: ruff check .
+      - name: Run offpolicy smoke tests
+        run: python -m pytest -q backend/tests/test_offpolicy_pref_rl.py

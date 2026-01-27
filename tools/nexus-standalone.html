@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Nexus Standalone — Workspace Pro + Auto Runner + Optimize AI</title>
+  <style>
+    :root{
+      --bg0:#050711;
+      --bg1:#070a14;
+      --panel: rgba(255,255,255,0.06);
+      --panel2: rgba(0,0,0,0.22);
+      --border: rgba(255,255,255,0.14);
+      --border2: rgba(255,255,255,0.10);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.65);
+      --accent: rgba(80,220,140,1);
+      --accentBg: rgba(80,220,140,0.12);
+      --accentBorder: rgba(80,220,140,0.35);
+      --warnBg: rgba(255,230,120,0.22);
+      --danger: rgba(255,92,122,1);
+      --r: 16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{ box-sizing:border-box; }
+    html, body { height:100%; margin:0; background: var(--bg0); color: var(--text); font-family: var(--sans); }
+
+    /* Background */
+    #bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(1200px 700px at 20% 0%, rgba(125, 211, 252, 0.18), transparent 60%),
+        radial-gradient(900px 600px at 90% 10%, rgba(167, 139, 250, 0.14), transparent 60%),
+        radial-gradient(800px 500px at 40% 90%, rgba(80,220,140,0.10), transparent 60%),
+        linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.25)),
+        var(--bg1);
+    }
+    #bgCanvas {
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      display:block;
+      opacity: 0.65;
+      mix-blend-mode: screen;
+    }
+
+    /* App layout */
+    .app {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+
+    /* utility helpers (used to replace inline styles) */
+    .hidden{display:none}
+    .mt-10{margin-top:10px}
+    .mb-12{margin-bottom:12px}
+    .jc-space-between{justify-content:space-between}
+    .m-0{margin:0}
+    .m0-b8{margin:0 0 8px 0}
+    .nowrap{white-space:nowrap}
+    .flex-1{flex:1}
+    .flex-gap-8{display:flex;gap:8px}
+    .mt-auto{margin-top:auto}
+    .w-320{width:320px}
+
+    .sidebar{
+      border-right: 1px solid var(--border2);
+      background: rgba(0,0,0,0.22);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      padding: 14px;
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      padding: 12px;
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      background: var(--panel);
+    }
+    .brand .title{ font-weight: 900; letter-spacing: 0.2px; }
+    .brand .sub{ font-size: 12px; color: var(--muted); line-height: 1.25; }
+
+    .nav{ display:flex; flex-direction:column; gap:8px; }
+    .nav button{
+      width:100%;
+      text-align:left;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .nav button:hover{ background: rgba(255,255,255,0.08); }
+    .nav button.active{
+      border-color: var(--accentBorder);
+      background: var(--accentBg);
+      color: rgba(220,255,235,0.95);
+    }
+    .pill{
+      font-size: 11px;
+      color: rgba(255,255,255,0.85);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.14);
+    }
+    .sidebar .footer{
+      margin-top: auto;
+      padding: 10px 12px;
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .main{
+      display:flex;
+      flex-direction:column;
+      min-height: 0;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border2);
+      background: rgba(0,0,0,0.18);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .topbar .left{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      flex:1;
+      min-width:0;
+    }
+    .topbar .h1{
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .topbar .h2{
+      font-size:12px;
+      color: var(--muted);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .topbar .actions{
+      display:flex;
+      gap: 8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .btn{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover{ background: rgba(255,255,255,0.08); }
+    .btn.primary{
+      border-color: var(--accentBorder);
+      background: var(--accentBg);
+      color: rgba(220,255,235,0.95);
+    }
+
+    .content{
+      padding: 14px;
+      overflow:auto;
+      min-height:0;
+    }
+
+    /* Panels */
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 980px){
+      .app{ grid-template-columns: 1fr; }
+      .sidebar{ border-right: none; border-bottom: 1px solid var(--border2); }
+      .grid2{ grid-template-columns: 1fr; }
+    }
+    .card{
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: var(--panel);
+      padding: 12px;
+      box-shadow: 0 18px 60px rgba(0,0,0,0.35);
+    }
+    .card h2{ margin:0 0 8px 0; font-size: 15px; }
+    .muted{ color: var(--muted); }
+    .row{ display:flex; gap: 10px; align-items:center; }
+    .col{ display:flex; flex-direction:column; gap: 8px; }
+    .sep{ height: 1px; background: rgba(255,255,255,0.1); margin: 10px 0; }
+
+    /* Inputs */
+    label{ display:block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+    input, select, textarea{
+      width:100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px;
+      background: rgba(0,0,0,0.18);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    textarea{ font-family: var(--mono); }
+    input:focus, select:focus, textarea:focus{ border-color: rgba(125,211,252,0.45); box-shadow: 0 0 0 3px rgba(125,211,252,0.12); }
+    pre{
+      white-space: pre-wrap;
+      margin: 0;
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      padding: 10px;
+      background: rgba(0,0,0,0.18);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(230,240,255,0.88);
+      overflow:auto;
+      max-height: 380px;
+    }
+
+    /* Home cards */
+    .linkGrid{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 980px){ .linkGrid{ grid-template-columns: 1fr; } }
+    .linkCard{
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 12px;
+      background: rgba(255,255,255,0.05);
+      text-decoration: none;
+      color: var(--text);
+      display:block;
+    }
+    .linkCard:hover{ background: rgba(255,255,255,0.09); }
+    .linkCard h3{ margin: 0 0 6px 0; font-size: 14px; }
+    .badge{
+      display:inline-block;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.16);
+      color: rgba(255,255,255,0.88);
+      margin-bottom: 10px;
+    }
+
+    /* Workspace */
+    .wsLayout{
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap: 12px;
+      min-height: 520px;
+    }
+    @media (max-width: 980px){ .wsLayout{ grid-template-columns: 1fr; } }
+    .list{
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+      max-height: 540px;
+      overflow:auto;
+      padding-right: 6px;
+    }
+    .item{
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 10px;
+      background: rgba(255,255,255,0.04);
+      cursor:pointer;
+    }
+    .item:hover{ background: rgba(255,255,255,0.07); }
+    .item.active{
+      border-color: var(--accentBorder);
+      background: rgba(80,220,140,0.1);
+    }
+    .itemTitle{ font-weight: 800; font-size: 13px; margin-bottom: 4px; }
+    .itemMeta{ font-size: 12px; color: var(--muted); }
+
+    .taskRow{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:space-between;
+      padding: 8px 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+    }
+    .taskRow.done{ opacity: 0.72; text-decoration: line-through; }
+    .taskRow .left{ display:flex; gap:10px; align-items:center; flex:1; min-width:0; }
+    .taskRow .title{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .taskRow .x{
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.12);
+      color: rgba(255,255,255,0.9);
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor:pointer;
+    }
+    .taskRow .x:hover{ background: rgba(255,92,122,0.1); border-color: rgba(255,92,122,0.35); }
+
+    /* Optimize modal (shared look) */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .backdrop.open { display:flex; }
+    @keyframes popIn { from{ transform: translateY(10px); opacity:0; } to{ transform: translateY(0); opacity:1; } }
+    .modal{
+      width: min(1200px, 96vw);
+      height: min(760px, 92vh);
+      background: rgba(12,16,24,0.96);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      box-shadow: 0 22px 80px rgba(0,0,0,0.55);
+      overflow: hidden;
+      animation: popIn 120ms ease-out;
+      position: relative;
+      display:flex;
+      flex-direction:column;
+    }
+    .mHeader{
+      display:flex;
+      gap: 12px;
+      align-items:center;
+      padding: 14px 14px 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+    }
+    .mHeader .left{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+    .mTitle{ font-size:16px; font-weight: 900; }
+    .mSub{ font-size:12px; color: rgba(230,240,255,0.95); }
+    .mClose{ padding: 6px 10px; border-radius: 10px; }
+    .tabsRow{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+    }
+    .tabBtn{
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.50);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tabBtn.active{
+      background: rgba(80,220,140,0.26);
+      border: 1px solid rgba(80,220,140,0.55);
+      color: #001f10;
+    }
+    .mSearch{
+      width: 260px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.45);
+      color: #ffffff;
+      padding: 8px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+    .mBody{
+      display:grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 12px;
+      padding: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+    .pane{
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.03);
+      overflow:hidden;
+    }
+    .paneHeader{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .paneHeaderTitle{
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+    }
+    .paneActions{ margin-left:auto; display:flex; gap:8px; }
+    .actionBtn{ font-size:12px; padding: 6px 10px; }
+    .actionBtn.primary{
+      border-color: rgba(80,220,140,0.55);
+      background: rgba(80,220,140,0.20);
+      color: #001f10;
+    }
+    .mPre{
+      margin:0;
+      padding: 12px;
+      overflow:auto;
+      flex: 1;
+      min-height:0;
+      font-size: 12px;
+      line-height: 1.35;
+      color: rgba(230,240,255,0.88);
+      white-space: pre-wrap;
+      font-family: var(--mono);
+    }
+    .mPreSmall{
+      margin:0;
+      padding: 10px;
+      overflow:auto;
+      max-height: 240px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: rgba(230,240,255,0.88);
+      white-space: pre-wrap;
+      font-family: var(--mono);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.18);
+    }
+    .mBlock{ padding: 12px; display:flex; flex-direction:column; gap: 8px; }
+    .mLabel{ font-size: 12px; color: rgba(230,240,255,0.75); font-weight: 900; }
+    .mTextarea{
+      width: 100%;
+      min-height: 140px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.18);
+      color: rgba(230,240,255,0.92);
+      padding: 10px;
+      font-size: 12px;
+      outline:none;
+      font-family: var(--mono);
+    }
+    .mHint{
+      padding: 0 12px 12px 12px;
+      font-size: 12px;
+      color: rgba(230,240,255,0.65);
+    }
+    .toast{
+      position:absolute;
+      right: 14px;
+      bottom: 14px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(0,0,0,0.35);
+      color: rgba(230,240,255,0.92);
+      font-size: 12px;
+      -webkit-user-select: none;
+      user-select: none;
+      display:none;
+    }
+    mark{
+      background: var(--warnBg);
+      color: rgba(255,255,255,0.95);
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="bg">
+  <canvas id="bgCanvas"></canvas>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="title">Nexus Standalone</div>
+      <div class="sub">Workspace Pro + Auto Runner + Optimize AI — merged into one offline HTML5 app.</div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button data-page="home" class="active">
+        <span>Home</span><span class="pill">New Tab</span>
+      </button>
+      <button data-page="runner">
+        <span>Auto Runner</span><span class="pill" id="runnerPill">0 jobs</span>
+      </button>
+      <button data-page="workspace">
+        <span>Workspace Pro</span><span class="pill">Notes+Tasks</span>
+      </button>
+    </nav>
+
+    <div class="footer">
+      <div><b>Hotkeys</b></div>
+      <div>• Ctrl+Shift+O → Optimize AI</div>
+      <div>• Esc → close Optimize AI</div>
+      <div class="sep"></div>
+      <div class="muted">All data persists in <b>localStorage</b> (jobs/results/notes/tasks).</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="left">
+        <div class="h1" id="pageTitle">Home</div>
+        <div class="h2" id="pageSubtitle">A clean hub that merges your apps into one standalone HTML5.</div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="exportAllBtn">Export All Data</button>
+        <button class="btn" id="wipeBtn" title="Wipes localStorage for this app only">Wipe Local Data</button>
+        <button class="btn primary" id="openOptimizeBtn">Open Optimize AI</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- HOME -->
+      <section id="page-home">
+        <div class="badge">HTTP Theme Toolkit (Auto Runner) + Workspace Pro</div>
+        <div class="card">
+          <h2>Welcome</h2>
+          <div class="muted">
+            This single file merges:
+            <b>New Tab</b> (home), <b>Auto Runner</b> (job scheduler + results), and <b>Workspace Pro</b> (notes + tasks),
+            with a global <b>Optimize AI</b> modal.
+          </div>
+          <div class="sep"></div>
+          <div class="linkGrid">
+            <a class="linkCard" href="https://httpbin.org/" target="_blank" rel="noopener noreferrer">
+              <h3>httpbin</h3>
+              <div class="muted">Test endpoints quickly.</div>
+            </a>
+            <a class="linkCard" href="https://jsonplaceholder.typicode.com/" target="_blank" rel="noopener noreferrer">
+              <h3>JSONPlaceholder</h3>
+              <div class="muted">Fake REST API for demos.</div>
+            </a>
+            <div class="linkCard">
+              <h3>Tip</h3>
+              <div class="muted">Auto Runner runs on a timer. If offline, runs are queued and retried next tick.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RUNNER -->
+      <section id="page-runner" class="hidden">
+        <div class="grid2">
+          <div class="card">
+            <h2>Auto Runner</h2>
+            <div class="muted">Define scheduled HTTP jobs. Results are kept locally and can be exported.</div>
+
+            <label for="job_name">Job name</label>
+            <input id="job_name" placeholder="SpineArmor test job" />
+
+            <label for="job_keywords">Keywords (comma-separated)</label>
+            <input id="job_keywords" placeholder="three,js,armor" />
+
+            <label for="job_method">Method</label>
+            <select id="job_method">
+              <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+            </select>
+
+            <label for="job_url">URL</label>
+            <input id="job_url" placeholder="https://httpbin.org/get" />
+
+            <label for="job_headers">Headers (JSON object)</label>
+            <textarea id="job_headers" rows="3" spellcheck="false">{ "Accept": "application/json" }</textarea>
+
+            <label for="job_body">Body (raw; ignored for GET/HEAD)</label>
+            <textarea id="job_body" rows="4" spellcheck="false"></textarea>
+
+            <div class="row mt-10">
+              <button class="btn primary" id="job_add">Add Job</button>
+              <button class="btn" id="job_run">Run Now</button>
+            </div>
+
+            <label for="job_interval">Interval (minutes)</label>
+            <div class="row">
+              <input id="job_interval" type="number" min="1" value="5" />
+              <button class="btn" id="job_setInterval">Set</button>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="row">
+              <button class="btn" id="job_refresh">Refresh</button>
+              <button class="btn" id="job_clear">Clear Results</button>
+              <button class="btn" id="job_export">Export Results</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>State</h2>
+            <div class="muted">Jobs, queued retries, and latest results.</div>
+            <div class="sep"></div>
+            <pre id="runner_out">{}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORKSPACE -->
+      <section id="page-workspace" class="hidden">
+        <div class="card mb-12">
+          <h2>Workspace Pro — Notes + Tasks</h2>
+          <div class="muted">A fast local notes/tasks board. No servers. No accounts. Deterministic storage.</div>
+        </div>
+
+        <div class="wsLayout">
+          <div class="card">
+            <div class="row jc-space-between">
+              <h2 class="m-0">Notes</h2>
+              <button class="btn primary" id="note_new">New Note</button>
+            </div>
+
+            <label for="note_search">Search notes</label>
+            <input id="note_search" placeholder="type to filter…" />
+
+            <div class="sep"></div>
+            <div class="list" id="note_list"></div>
+          </div>
+
+          <div class="card">
+            <div class="row jc-space-between">
+              <h2 class="m-0">Editor</h2>
+              <div class="row">
+                <button class="btn" id="note_delete" title="Delete current note">Delete</button>
+                <button class="btn primary" id="note_save">Save</button>
+              </div>
+            </div>
+
+            <label for="note_title">Title</label>
+            <input id="note_title" placeholder="Untitled…" />
+
+            <label for="note_body">Body</label>
+            <textarea id="note_body" rows="10" placeholder="Write here…"></textarea>
+
+            <div class="sep"></div>
+
+            <div class="row jc-space-between">
+              <div class="flex-1">
+                <h2 class="m0-b8">Tasks</h2>
+                <div class="muted">Add tasks tied to this workspace (global list).</div>
+
+                <div class="row mt-10">
+                  <label for="task_new_title" class="sr-only">New task</label>
+                  <input id="task_new_title" placeholder="New task…" />
+                  <button class="btn primary nowrap" id="task_add">Add</button>
+                </div>
+
+                <div class="sep"></div>
+                <div class="col" id="task_list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- OPTIMIZE MODAL -->
+<div id="opt_backdrop" class="backdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Optimize AI Modal">
+    <div class="mHeader">
+      <div class="left">
+        <div class="mTitle">Optimize AI</div>
+        <div class="mSub">Strict optimization directive + prompt builder + searchable canon</div>
+      </div>
+      <button class="btn mClose" id="opt_close" aria-label="Close">✕</button>
+    </div>
+
+    <div class="tabsRow">
+      <button class="tabBtn active" data-tab="directive">Directive</button>
+      <button class="tabBtn" data-tab="lexicon">Lexicon</button>
+      <button class="tabBtn" data-tab="signal">Signal Spine</button>
+      <button class="tabBtn" data-tab="lifecycle">Lifecycle</button>
+
+      <div class="flex-1"></div>
+      <input id="opt_search" class="mSearch" placeholder="Search within tab…" aria-label="Search" />
+    </div>
+
+    <div class="mBody">
+      <div class="pane">
+        <div class="paneHeader">
+          <div class="paneHeaderTitle">Reference</div>
+          <div class="paneActions">
+            <button class="btn actionBtn" id="opt_copy_tab">Copy Tab</button>
+            <button class="btn actionBtn" id="opt_copy_directive">Copy Directive</button>
+          </div>
+        </div>
+        <pre id="opt_ref" class="mPre"></pre>
+      </div>
+
+      <div class="pane">
+        <div class="paneHeader">
+          <div class="paneHeaderTitle">Prompt Builder</div>
+          <div class="paneActions">
+            <button class="btn actionBtn primary" id="opt_copy_prompt">Copy Prompt</button>
+          </div>
+        </div>
+
+        <div class="mBlock">
+          <div class="mLabel">Task / Input</div>
+          <textarea id="opt_task" class="mTextarea" placeholder="Paste what you want optimized here.
+
+Examples:
+- Optimize this render loop and reduce allocations.
+- Optimize this SQL query for latency and cost.
+- Optimize this system design for deterministic behavior + explicit errors."></textarea>
+        </div>
+
+        <div class="mBlock">
+          <div class="mLabel">Generated Prompt</div>
+          <pre id="opt_prompt" class="mPreSmall"></pre>
+        </div>
+
+        <div class="mHint">Tip: include targets + constraints. The builder enforces <b>no placeholders</b> + <b>runnable code</b>.</div>
+      </div>
+    </div>
+
+    <div id="opt_toast" class="toast"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // -----------------------------
+  // Background particles (Canvas2D)
+  // -----------------------------
+  const canvas = document.getElementById("bgCanvas");
+  const ctx = canvas.getContext("2d", { alpha: true });
+
+  function resizeCanvas(){
+    const dpr = Math.max(1, Math.min(2, globalThis.devicePixelRatio || 1));
+    canvas.width = Math.floor(globalThis.innerWidth * dpr);
+    canvas.height = Math.floor(globalThis.innerHeight * dpr);
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  const particles = [];
+  const N = 160;
+  function rand(a,b){ return a + Math.random()*(b-a); }
+  for(let i=0;i<N;i++){
+    particles.push({
+      x: rand(0, globalThis.innerWidth),
+      y: rand(0, globalThis.innerHeight),
+      vx: rand(-0.25, 0.25),
+      vy: rand(-0.25, 0.25),
+      r: rand(1.2, 2.6),
+      a: rand(0.2, 0.65)
+    });
+  }
+
+  function stepBg(){
+    ctx.clearRect(0,0,window.innerWidth, window.innerHeight);
+    // drift
+    for(const p of particles){
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -20) p.x = globalThis.innerWidth + 20;
+      if (p.x > globalThis.innerWidth + 20) p.x = -20;
+      if (p.y < -20) p.y = globalThis.innerHeight + 20;
+      if (p.y > globalThis.innerHeight + 20) p.y = -20;
+    }
+    // links
+    for(let i=0;i<particles.length;i++){
+      const a = particles[i];
+      for(let j=i+1;j<particles.length;j++){
+        const b = particles[j];
+        const dx = a.x-b.x, dy=a.y-b.y;
+        const d2 = dx*dx + dy*dy;
+        if (d2 < 140*140){
+          const t = 1 - Math.sqrt(d2)/140;
+          ctx.globalAlpha = 0.1 * t;
+          ctx.strokeStyle = "rgba(125,211,252,1)";
+          ctx.beginPath();
+          ctx.moveTo(a.x,a.y);
+          ctx.lineTo(b.x,b.y);
+          ctx.stroke();
+        }
+      }
+    }
+    // points
+    for(const p of particles){
+      ctx.globalAlpha = p.a;
+      ctx.fillStyle = "rgba(80,220,140,1)";
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(stepBg);
+  }
+  requestAnimationFrame(stepBg);
+
+  // -----------------------------
+  // Shared utilities
+  // -----------------------------
+  function nowIso(){ return new Date().toISOString(); }
+
+  function safeParseJson(text){
+    try { return { ok:true, value: JSON.parse(text) }; }
+    catch(e){ return { ok:false, error: String(e && e.message ? e.message : e) }; }
+  }
+
+  function downloadText(filename, text, mime){
+    const blob = new Blob([text], { type: mime || "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  // -----------------------------
+  // Router (pages)
+  // -----------------------------
+  const pages = {
+    home: document.getElementById("page-home"),
+    runner: document.getElementById("page-runner"),
+    workspace: document.getElementById("page-workspace"),
+  };
+  const pageTitle = document.getElementById("pageTitle");
+  const pageSubtitle = document.getElementById("pageSubtitle");
+  const nav = document.getElementById("nav");
+
+  function setPage(key){
+    for(const k of Object.keys(pages)){
+      pages[k].style.display = (k === key) ? "" : "none";
+    }
+    for(const btn of nav.querySelectorAll("button[data-page]")){
+      btn.classList.toggle("active", btn.dataset.page === key);
+    }
+    if (key === "home"){
+      pageTitle.textContent = "Home";
+      pageSubtitle.textContent = "A clean hub that merges your apps into one standalone HTML5.";
+    } else if (key === "runner"){
+      pageTitle.textContent = "Auto Runner";
+      pageSubtitle.textContent = "Offline-safe scheduled HTTP jobs with queued retries and exportable results.";
+    } else if (key === "workspace"){
+      pageTitle.textContent = "Workspace Pro";
+      pageSubtitle.textContent = "Notes + tasks with deterministic local storage.";
+    }
+    try { localStorage.setItem("nexus.page", key); } catch (err) { console.warn('localStorage setItem failed', err); }
+  }
+
+  nav.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-page]");
+    if (!btn) return;
+    setPage(btn.dataset.page);
+  });
+
+  const savedPage = (() => { try { return localStorage.getItem("nexus.page"); } catch { return null; } })();
+  setPage(savedPage && pages[savedPage] ? savedPage : "home");
+
+  // -----------------------------
+  // Auto Runner (standalone port of extension logic)
+  // -----------------------------
+  const STORE_KEYS = {
+    jobs: "autoRunner.jobs",
+    queue: "autoRunner.queue",
+    results: "autoRunner.results",
+    settings: "autoRunner.settings"
+  };
+
+  const DEFAULT_SETTINGS = { intervalMinutes: 5, maxResults: 200 };
+
+  function getStore(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    }catch{
+      return fallback;
+    }
+  }
+  function setStore(key, value){
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function ensureDefaults(){
+    const settings = getStore(STORE_KEYS.settings, null);
+    if (!settings) setStore(STORE_KEYS.settings, DEFAULT_SETTINGS);
+    if (!getStore(STORE_KEYS.jobs, null)) setStore(STORE_KEYS.jobs, []);
+    if (!getStore(STORE_KEYS.queue, null)) setStore(STORE_KEYS.queue, []);
+    if (!getStore(STORE_KEYS.results, null)) setStore(STORE_KEYS.results, []);
+  }
+
+  function looksOfflineError(err){
+    const m = String((err && err.message) ? err.message : err).toLowerCase();
+    return (
+      m.includes("failed to fetch") ||
+      m.includes("networkerror") ||
+      m.includes("load failed") ||
+      m.includes("the network connection was lost") ||
+      m.includes("err_internet_disconnected")
+    );
+  }
+
+  async function runHttp(job){
+    const method = String(job.method || "GET").toUpperCase();
+    const url = String(job.url || "").trim();
+    if (!url) throw new Error("Job missing url.");
+
+    const headers = (job.headers && typeof job.headers === "object") ? job.headers : {};
+    const timeoutMs = Number.isFinite(job.timeoutMs) ? job.timeoutMs : 15000;
+    const body = job.body ?? null;
+
+    const controller = new AbortController();
+    const t = setTimeout(() => controller.abort(), timeoutMs);
+
+    const init = { method, headers, signal: controller.signal };
+    if (body !== null && !["GET","HEAD"].includes(method)) init.body = body;
+
+    let res;
+    try{
+      res = await fetch(url, init);
+    } finally {
+      clearTimeout(t);
+    }
+
+    const contentType = res.headers.get("content-type") || "";
+    const text = await res.text();
+
+    return {
+      status: res.status,
+      statusText: res.statusText,
+      url: res.url,
+      contentType,
+      headers: Object.fromEntries(res.headers.entries()),
+      bodyText: text
+    };
+  }
+
+  function normalizeKeywords(kw){
+    if (!kw) return [];
+    if (Array.isArray(kw)) return kw.map(s => String(s).trim()).filter(Boolean);
+    return String(kw).split(",").map(s => s.trim()).filter(Boolean);
+  }
+
+  function appendResult(record){
+    const settings = getStore(STORE_KEYS.settings, DEFAULT_SETTINGS);
+    const results = getStore(STORE_KEYS.results, []);
+    results.unshift(record);
+    results.splice(settings.maxResults);
+    setStore(STORE_KEYS.results, results);
+  }
+
+  async function tickRunner(){
+    ensureDefaults();
+
+    // Drain queue first
+    const queue = getStore(STORE_KEYS.queue, []);
+    const stillQueued = [];
+    for(const queued of queue){
+      try{
+        const startedAt = nowIso();
+        const resp = await runHttp(queued.job);
+        const finishedAt = nowIso();
+        appendResult({
+          id: queued.id,
+          jobName: queued.job.name || "Unnamed",
+          keywords: normalizeKeywords(queued.job.keywords),
+          source: "queue",
+          startedAt, finishedAt,
+          ok: true,
+          response: resp
+        });
+      } catch(err){
+        if (looksOfflineError(err)){
+          stillQueued.push(queued);
+        } else {
+          appendResult({
+            id: queued.id,
+            jobName: queued.job.name || "Unnamed",
+            keywords: normalizeKeywords(queued.job.keywords),
+            source: "queue",
+            startedAt: nowIso(),
+            finishedAt: nowIso(),
+            ok: false,
+            error: String((err && err.message) ? err.message : err)
+          });
+        }
+      }
+    }
+    if (stillQueued.length !== queue.length){
+      setStore(STORE_KEYS.queue, stillQueued);
+    }
+
+    // Run scheduled jobs
+    const jobs = getStore(STORE_KEYS.jobs, []);
+    for(const job of jobs){
+      const keywords = normalizeKeywords(job.keywords);
+      const runId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "-" + Math.random());
+      const startedAt = nowIso();
+      try{
+        const resp = await runHttp(job);
+        const finishedAt = nowIso();
+        appendResult({
+          id: runId,
+          jobName: job.name || "Unnamed",
+          keywords,
+          source: "schedule",
+          startedAt, finishedAt,
+          ok: true,
+          response: resp
+        });
+      } catch(err){
+        if (looksOfflineError(err)){
+          const q = getStore(STORE_KEYS.queue, []);
+          q.push({ id: runId, queuedAt: nowIso(), job });
+          setStore(STORE_KEYS.queue, q);
+          appendResult({
+            id: runId,
+            jobName: job.name || "Unnamed",
+            keywords,
+            source: "schedule",
+            startedAt,
+            finishedAt: nowIso(),
+            ok: false,
+            error: "Queued (offline/network)",
+            queued: true
+          });
+        } else {
+          appendResult({
+            id: runId,
+            jobName: job.name || "Unnamed",
+            keywords,
+            source: "schedule",
+            startedAt,
+            finishedAt: nowIso(),
+            ok: false,
+            error: String((err && err.message) ? err.message : err)
+          });
+        }
+      }
+    }
+  }
+
+  let runnerTimer = null;
+  function startRunnerInterval(){
+    ensureDefaults();
+    const settings = getStore(STORE_KEYS.settings, DEFAULT_SETTINGS);
+    const mins = Math.max(1, Number(settings.intervalMinutes || 5));
+    if (runnerTimer) clearInterval(runnerTimer);
+    runnerTimer = setInterval(() => { tickRunner().then(refreshRunnerUI).catch(()=>refreshRunnerUI()); }, mins * 60 * 1000);
+  }
+
+  // Runner UI
+  const runnerPill = document.getElementById("runnerPill");
+  const outEl = document.getElementById("runner_out");
+  const ui = {
+    name: document.getElementById("job_name"),
+    keywords: document.getElementById("job_keywords"),
+    method: document.getElementById("job_method"),
+    url: document.getElementById("job_url"),
+    headers: document.getElementById("job_headers"),
+    body: document.getElementById("job_body"),
+    interval: document.getElementById("job_interval"),
+    add: document.getElementById("job_add"),
+    run: document.getElementById("job_run"),
+    setInterval: document.getElementById("job_setInterval"),
+    refresh: document.getElementById("job_refresh"),
+    clear: document.getElementById("job_clear"),
+    export: document.getElementById("job_export"),
+  };
+
+  function getRunnerState(){
+    ensureDefaults();
+    return {
+      ok: true,
+      jobs: getStore(STORE_KEYS.jobs, []),
+      queue: getStore(STORE_KEYS.queue, []),
+      results: getStore(STORE_KEYS.results, []),
+      settings: getStore(STORE_KEYS.settings, DEFAULT_SETTINGS),
+    };
+  }
+
+  function refreshRunnerUI(){
+    const state = getRunnerState();
+    outEl.textContent = JSON.stringify(state, null, 2);
+    const jobsCount = (state.jobs || []).length;
+    runnerPill.textContent = jobsCount + " jobs";
+    if (state.settings && state.settings.intervalMinutes) ui.interval.value = state.settings.intervalMinutes;
+  }
+
+  // defaults
+  ui.url.value = "https://httpbin.org/get";
+
+  ui.add.addEventListener("click", () => {
+    const parsed = safeParseJson(ui.headers.value.trim() || "{}");
+    if (!parsed.ok || typeof parsed.value !== "object" || parsed.value === null || Array.isArray(parsed.value)){
+      outEl.textContent = JSON.stringify({ ok:false, error: "Headers must be a JSON object. " + (parsed.ok ? "" : parsed.error) }, null, 2);
+      return;
+    }
+    ensureDefaults();
+    const jobs = getStore(STORE_KEYS.jobs, []);
+    jobs.push({
+      name: (ui.name.value.trim() || "Unnamed"),
+      keywords: ui.keywords.value.trim(),
+      method: String(ui.method.value || "GET").toUpperCase(),
+      url: ui.url.value.trim(),
+      headers: parsed.value,
+      body: ui.body.value,
+      timeoutMs: 15000
+    });
+    setStore(STORE_KEYS.jobs, jobs);
+    refreshRunnerUI();
+  });
+
+  ui.run.addEventListener("click", async () => {
+    await tickRunner();
+    refreshRunnerUI();
+  });
+
+  ui.setInterval.addEventListener("click", () => {
+    ensureDefaults();
+    const settings = getStore(STORE_KEYS.settings, DEFAULT_SETTINGS);
+    settings.intervalMinutes = Math.max(1, Number(ui.interval.value || settings.intervalMinutes));
+    setStore(STORE_KEYS.settings, settings);
+    startRunnerInterval();
+    refreshRunnerUI();
+  });
+
+  ui.refresh.addEventListener("click", refreshRunnerUI);
+
+  ui.clear.addEventListener("click", () => {
+    setStore(STORE_KEYS.results, []);
+    refreshRunnerUI();
+  });
+
+  ui.export.addEventListener("click", () => {
+    const results = getStore(STORE_KEYS.results, []);
+    downloadText("auto_runner_results.json", JSON.stringify(results, null, 2), "application/json");
+  });
+
+  ensureDefaults();
+  refreshRunnerUI();
+  // Kick initial run (non-blocking)
+  tickRunner().then(refreshRunnerUI).catch(()=>refreshRunnerUI());
+  startRunnerInterval();
+
+  // -----------------------------
+  // Workspace Pro: Notes + Tasks
+  // -----------------------------
+  const WS_KEYS = {
+    notes: "workspace.notes",
+    tasks: "workspace.tasks",
+    selectedNoteId: "workspace.selectedNoteId"
+  };
+
+  function loadArr(key){ return getStore(key, []); }
+  function saveArr(key, arr){ setStore(key, arr); }
+
+  function uid(){
+    return (crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + "-" + Math.random());
+  }
+
+  // Notes UI elements
+  const noteListEl = document.getElementById("note_list");
+  const noteSearchEl = document.getElementById("note_search");
+  const noteNewBtn = document.getElementById("note_new");
+  const noteSaveBtn = document.getElementById("note_save");
+  const noteDeleteBtn = document.getElementById("note_delete");
+  const noteTitleEl = document.getElementById("note_title");
+  const noteBodyEl = document.getElementById("note_body");
+
+  let selectedNoteId = (() => { try { return localStorage.getItem(WS_KEYS.selectedNoteId); } catch { return null; } })();
+
+  function getNotes(){ return loadArr(WS_KEYS.notes); }
+  function setNotes(notes){ saveArr(WS_KEYS.notes, notes); }
+
+  function selectNote(id){
+    selectedNoteId = id;
+    try { localStorage.setItem(WS_KEYS.selectedNoteId, id || ""); } catch (err) { console.warn('localStorage setItem failed', err); }
+    renderNotes();
+    loadNoteIntoEditor();
+  }
+
+  function createNote(){
+    const notes = getNotes();
+    const id = uid();
+    const now = nowIso();
+    const note = { id, title: "Untitled", body: "", createdAt: now, updatedAt: now };
+    notes.unshift(note);
+    setNotes(notes);
+    selectNote(id);
+  }
+
+  function loadNoteIntoEditor(){
+    const notes = getNotes();
+    const current = notes.find(n => n.id === selectedNoteId) || notes[0] || null;
+    if (!current){
+      noteTitleEl.value = "";
+      noteBodyEl.value = "";
+      selectedNoteId = null;
+      return;
+    }
+    selectedNoteId = current.id;
+    noteTitleEl.value = current.title || "";
+    noteBodyEl.value = current.body || "";
+    try { localStorage.setItem(WS_KEYS.selectedNoteId, selectedNoteId || ""); } catch {}
+  }
+
+  function saveCurrentNote(){
+    const notes = getNotes();
+    const idx = notes.findIndex(n => n.id === selectedNoteId);
+    if (idx < 0){
+      if (notes.length === 0) createNote();
+      return;
+    }
+    notes[idx] = {
+      ...notes[idx],
+      title: noteTitleEl.value.trim() || "Untitled",
+      body: noteBodyEl.value,
+      updatedAt: nowIso()
+    };
+    // keep most recently updated near top
+    notes.sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    setNotes(notes);
+    renderNotes();
+  }
+
+  function deleteCurrentNote(){
+    const notes = getNotes();
+    const filtered = notes.filter(n => n.id !== selectedNoteId);
+    setNotes(filtered);
+    selectedNoteId = filtered[0]?.id || null;
+    try { localStorage.setItem(WS_KEYS.selectedNoteId, selectedNoteId || ""); } catch {}
+    renderNotes();
+    loadNoteIntoEditor();
+  }
+
+  function renderNotes(){
+    const notes = getNotes();
+    const q = (noteSearchEl.value || "").trim().toLowerCase();
+    const view = q
+      ? notes.filter(n => (n.title||"").toLowerCase().includes(q) || (n.body||"").toLowerCase().includes(q))
+      : notes;
+
+    noteListEl.innerHTML = "";
+    if (view.length === 0){
+      const div = document.createElement("div");
+      div.className = "muted";
+      div.textContent = q ? "No matches." : "No notes yet. Click New Note.";
+      noteListEl.appendChild(div);
+      return;
+    }
+
+    for(const n of view){
+      const div = document.createElement("div");
+      div.className = "item" + (n.id === selectedNoteId ? " active" : "");
+      const t = document.createElement("div");
+      t.className = "itemTitle";
+      t.textContent = n.title || "Untitled";
+      const m = document.createElement("div");
+      m.className = "itemMeta";
+      const when = (n.updatedAt || n.createdAt || "");
+      m.textContent = when ? ("Updated " + when.replace("T"," ").replace("Z","")) : "";
+      div.appendChild(t);
+      div.appendChild(m);
+      div.addEventListener("click", () => selectNote(n.id));
+      noteListEl.appendChild(div);
+    }
+  }
+
+  noteNewBtn.addEventListener("click", createNote);
+  noteSaveBtn.addEventListener("click", saveCurrentNote);
+  noteDeleteBtn.addEventListener("click", deleteCurrentNote);
+  noteSearchEl.addEventListener("input", renderNotes);
+
+  // Tasks
+  const taskNewTitleEl = document.getElementById("task_new_title");
+  const taskAddBtn = document.getElementById("task_add");
+  const taskListEl = document.getElementById("task_list");
+
+  function getTasks(){ return loadArr(WS_KEYS.tasks); }
+  function setTasks(tasks){ saveArr(WS_KEYS.tasks, tasks); }
+
+  function renderTasks(){
+    const tasks = getTasks();
+    taskListEl.innerHTML = "";
+    if (tasks.length === 0){
+      const div = document.createElement("div");
+      div.className = "muted";
+      div.textContent = "No tasks yet.";
+      taskListEl.appendChild(div);
+      return;
+    }
+    for(const t of tasks){
+      const row = document.createElement("div");
+      row.className = "taskRow" + (t.done ? " done" : "");
+
+      const left = document.createElement("div");
+      left.className = "left";
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!t.done;
+      cb.style.width = "18px";
+      cb.style.height = "18px";
+      cb.style.margin = "0";
+      cb.addEventListener("change", () => {
+        const all = getTasks();
+        const idx = all.findIndex(x => x.id === t.id);
+        if (idx >= 0){
+          all[idx].done = cb.checked;
+          all[idx].updatedAt = nowIso();
+          setTasks(all);
+          renderTasks();
+        }
+      });
+
+      const title = document.createElement("div");
+      title.className = "title";
+      title.textContent = t.title || "Untitled task";
+      title.title = t.title || "";
+
+      left.appendChild(cb);
+      left.appendChild(title);
+
+      const del = document.createElement("button");
+      del.className = "x";
+      del.textContent = "Delete";
+      del.addEventListener("click", () => {
+        const all = getTasks().filter(x => x.id !== t.id);
+        setTasks(all);
+        renderTasks();
+      });
+
+      row.appendChild(left);
+      row.appendChild(del);
+      taskListEl.appendChild(row);
+    }
+  }
+
+  function addTask(){
+    const title = taskNewTitleEl.value.trim();
+    if (!title) return;
+    const tasks = getTasks();
+    tasks.unshift({ id: uid(), title, done: false, createdAt: nowIso(), updatedAt: nowIso() });
+    setTasks(tasks);
+    taskNewTitleEl.value = "";
+    renderTasks();
+  }
+
+  taskAddBtn.addEventListener("click", addTask);
+  taskNewTitleEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter"){
+      e.preventDefault();
+      addTask();
+    }
+  });
+
+  // init workspace
+  ensureDefaults();
+  if (getNotes().length === 0){
+    createNote();
+  } else {
+    // keep selectedNoteId if valid
+    const notes = getNotes();
+    if (!selectedNoteId || !notes.some(n => n.id === selectedNoteId)){
+      selectedNoteId = notes[0].id;
+    }
+    renderNotes();
+    loadNoteIntoEditor();
+  }
+  renderTasks();
+
+  // -----------------------------
+  // Global export + wipe
+  // -----------------------------
+  document.getElementById("exportAllBtn").addEventListener("click", () => {
+    const snapshot = {
+      exportedAt: nowIso(),
+      autoRunner: getRunnerState(),
+      workspace: {
+        notes: getNotes(),
+        tasks: getTasks()
+      }
+    };
+    downloadText("nexus_standalone_export.json", JSON.stringify(snapshot, null, 2), "application/json");
+  });
+
+  document.getElementById("wipeBtn").addEventListener("click", () => {
+    const ok = confirm("Wipe ALL local data for this standalone app? (jobs/results/notes/tasks)");
+    if (!ok) return;
+    const keys = [
+      STORE_KEYS.jobs, STORE_KEYS.queue, STORE_KEYS.results, STORE_KEYS.settings,
+      WS_KEYS.notes, WS_KEYS.tasks, WS_KEYS.selectedNoteId,
+      "nexus.page"
+    ];
+    for(const k of keys){
+      try{ localStorage.removeItem(k); }catch{}
+    }
+    ensureDefaults();
+    refreshRunnerUI();
+    // workspace reset
+    setNotes([]);
+    setTasks([]);
+    selectedNoteId = null;
+    createNote();
+    renderTasks();
+    alert("Local data wiped.");
+  });
+
+  // -----------------------------
+  // Optimize AI Modal (integrated)
+  // -----------------------------
+  const OPTIMIZE_MODE_DIRECTIVE = `OPTIMIZE MODE:
+- Identify bottlenecks (CPU, GPU, IO, allocations, unnecessary work).
+- Reduce complexity and repeated computation; prefer caching and precomputation.
+- Improve runtime performance first, then readability without performance regression.
+- Prefer deterministic behavior and explicit error handling.
+- Provide measurable changes (what got faster / what allocations were removed / what loops were reduced).
+
+Defaults:
+priority: speed_then_clarity
+constraints: ["no_placeholders", "runnable_code", "avoid_regressions"]
+`;
+
+  const LEXICON_ENTRY = `Lexicon Entry: Optimize
+
+Root Meaning
+From Latin optimus ("best"), optimize means to make something as effective, efficient, or functional as possible.
+
+Core Function in Prompting
+Using “optimize” signals a desire for improvement with purpose. It tells the AI to refine something toward measurable or qualitative “bestness.”
+When prompting, “optimize” focuses attention on:
+• Refining processes - removing inefficiencies or redundancies.
+• Maximizing potential - ensuring resources (time, effort, data) are fully utilized.
+• Tailoring outcomes - adjusting variables to achieve ideal results.
+• Problem-solving focus - targeting bottlenecks, gaps, or missed potential.
+
+Example Prompt Use
+Optimize this code for faster performance.
+How can I optimize my daily workflow?
+Optimize this social media campaign for higher click-through rates.
+
+Why These Work
+They add a sense of momentum and purpose to AI instructions, steering responses toward constructive, aspirational, and creative outcomes.
+
+Extended Prompting Framework
+A structured vocabulary for directing AI behavior without wasting tokens or creating ambiguity.
+1. Action-Oriented Words
+2. Precision and Clarity
+3. Creativity and Innovation
+4. Problem-Solving and Strategy
+5. Emotion and Persuasion
+6. Quantitative Focus
+7. Future-Focused
+
+Optimization with Synonyms: When and How
+When It Helps
+- Clarify nuance: “Optimize this code for speed and enhance its readability.”
+- Reinforce importance: “Optimize and streamline this workflow to eliminate delays.”
+- Broaden creativity: “Optimize and refine this marketing strategy.”
+
+When It Doesn’t
+- Redundancy: “Optimize and enhance this algorithm.”
+- Confusion: “Maximize, boost, and optimize sales.”
+- Token waste: synonym stacking eats space better used for context.
+
+Best Practices
+- Be specific: “Optimize this presentation for brevity and enhance the visuals with infographics.”
+- Lead with “Optimize,” add dimensions: “Optimize this recipe for flavor (enhance spices) and reduce cooking time.”
+- Iterate: test prompts with and without synonym reinforcement.
+
+Alternatives to Synonym Stacking
+- Use examples or metaphors: “Optimize this workflow to run as smoothly as a Formula 1 pit stop.”
+- Add constraints: “Optimize this budget plan to cut costs by 20% while enhancing flexibility.”
+
+Final Takeaway
+Using “optimize” effectively means being explicit about what is being improved and why. Synonyms can enhance nuance, but precision beats redundancy. A great prompt combines clarity, intent, and measurable outcomes.
+`;
+
+  const SIGNAL_SPINE = `Signal Spine: From Atoms to Galaxies
+
+1. Canonical Data Model (One Schema to Rule Them All)
+Signal = { domain, sequence, sampling_rate, units, metadata }
+
+Examples:
+- Text -> sequence of symbols (A..Z) at 1 tick per symbol.
+- Music -> sequence of {freq, amp, dur}.
+- Shapes -> sequence of {x(t), y(t), z(t)} samples.
+- Numbers -> sequence of scalars.
+
+2. Normalizations (To Make Everything Composable)
+- Time: map all durations to beats (BPM) or seconds (SI).
+- Frequency: work in Hz; map notes by temperament function f(note).
+- Geometry: center/scale to unit box; arc-length parameterize curves (s in [0,1]).
+- Text: map letters to integers (0..25) and to intervals via table rho: Z26 -> Q.
+- Amplitude: L1-normalize mixture sums so outputs live in [-1,1].
+
+3. Algebra of Transformations (Why It Scales)
+On signals:
+- Time shift T_tau, time scale S_alpha, amplitude scale A_beta, convolution (*), mixing (+).
+
+Between domains (structure-preserving maps)
+- Text -> intervals: phi_rho: c_i -> r_i in Q.
+- Intervals -> Hz: f_i = f0 * r_i.
+- Stereo Lissajous:
+  x(t) = sum a_k sin(2π f_k^(L) t)
+  y(t) = sum b_k sin(2π f_k^(R) t)
+
+4. Multi-Scale Stack (How Deep It Goes)
+Micro: phonemes, envelopes, stroke segments.
+Meso: words <-> motifs, glyphs <-> chords.
+Macro: paragraphs <-> movements, chapters <-> forms.
+Hyper: corpora / networks: graph embeddings, persistent homology.
+
+5. Invariants and Metrics (To Keep It Scientific)
+- Spectral: centroid, spread, roughness; consonance from small-ratio coverage.
+- Geometric: lobe count, winding number, symmetry score.
+- Textual: palindromicity, entropy, n-gram spectrum.
+- Cross-modal: mutual information between accent pattern and prime index set.
+
+6. Formal Encodings (So You Can Compute at Scale)
+- Matrices: bigrams as 26x26 -> chord transitions.
+- Circulants/Toeplitz: symmetry -> FFT-like transforms.
+- Graphs: nodes=symbols, edges=transitions, weights=durations/energies.
+
+7. Reasonable Limits (Truth, Not Hype)
+- Perception bandwidth: ~20–20k Hz; temporal resolution ~10 ms.
+- Sampling theorems: respect Nyquist.
+- Computation: some mappings are lossy/non-invertible; motif alignment can be NP-hard.
+- 528 Hz: no proven “healing” property; treat as reference, not medicine.
+
+8. Practical Roadmap (What to Build Next)
+- Resonant Graph: store cross-domain edges with an R-Score.
+- Embeddings: joint vector space for similar patterns.
+- Query API: “find texts that yield 8-lobe rotors at root 528 with ≥70% perfect intervals.”
+- Generators: constrained sampling that preserves invariants.
+- Proof tests: ablations to show which mapping choices matter.
+
+9. One Compact Formula for the Whole Loop
+Given text C=(c1..cn), root f0, envelope e(t), stereo interval sets R_L, R_R:
+r_i = rho(c_i), f_i = f0 * r_i
+x(t) = Σ_i e(t - t_i) Σ_{k in R_L} a_k sin(2π k f_i t)
+y(t) = Σ_i e(t - t_i) Σ_{k in R_R} b_k sin(2π k f_i t)
+glyph(t) = ( x(t), y(t), z(t) = g(f_i, brightness) )
+`;
+
+  const LIFECYCLE_VIEWER = `Lifecycle Classification Viewer (Observability & Review)
+
+This utility sits in the Observability & Review stage of a Code Wiki maintenance pipeline.
+It turns scanner/LLM JSON output into a human-readable view so operators can validate
+classifications before any destructive actions (archive/delete) are taken.
+
+Workflow Context
+• Upstream: scanner collects candidates and produces JSON (heuristics and/or LLM).
+• This tool: surfaces ambiguous items (e.g., “Review”) and shows evidence and costs.
+• Downstream: triage updates decisions, then a separate executor performs archive/delete.
+
+Key Features
+• LLM transparency: attempts/successes/costs help track ROI and prompt bloat.
+• Prioritized attention: default focus on “Review” files reduces noise.
+• Safety checks: graceful failure on missing files or malformed JSON.
+
+Suggested Enhancements
+• Interactive triage mode: choose keep/archive/delete/skip, write decisions back to JSON.
+• Cost warnings: alert when cost-per-file exceeds a threshold.
+• Path filtering: limit view/triage to a subdirectory.
+
+Minimal Flag Set (Recommended)
+• --input <path> (required): JSON output from scanner/LLM
+• --only Review|Keep|Archive|Delete (default Review): filter by decision
+• --max <n> (default 50): cap items displayed
+• --cost-warn <usd> (default 0.05): warn when cost-per-file exceeds threshold
+• --path-contains <substr>: restrict to a subdirectory
+• --triage (optional): interactive decisions written back to JSON
+`;
+
+  const contentByTab = {
+    directive: OPTIMIZE_MODE_DIRECTIVE,
+    lexicon: LEXICON_ENTRY,
+    signal: SIGNAL_SPINE,
+    lifecycle: LIFECYCLE_VIEWER
+  };
+
+  const opt = {
+    backdrop: document.getElementById("opt_backdrop"),
+    close: document.getElementById("opt_close"),
+    search: document.getElementById("opt_search"),
+    ref: document.getElementById("opt_ref"),
+    task: document.getElementById("opt_task"),
+    prompt: document.getElementById("opt_prompt"),
+    toast: document.getElementById("opt_toast"),
+    copyTab: document.getElementById("opt_copy_tab"),
+    copyDirective: document.getElementById("opt_copy_directive"),
+    copyPrompt: document.getElementById("opt_copy_prompt"),
+    openBtn: document.getElementById("openOptimizeBtn"),
+    tabBtns: Array.from(document.querySelectorAll("#opt_backdrop .tabBtn")),
+  };
+
+  let currentTab = "directive";
+  let toastTimer2 = null;
+
+  function openOptimize(){
+    opt.backdrop.classList.add("open");
+    opt.backdrop.setAttribute("aria-hidden","false");
+    renderOptimize();
+  }
+  function closeOptimize(){
+    opt.backdrop.classList.remove("open");
+    opt.backdrop.setAttribute("aria-hidden","true");
+  }
+  opt.openBtn.addEventListener("click", openOptimize);
+  opt.close.addEventListener("click", closeOptimize);
+  opt.backdrop.addEventListener("mousedown", (e) => {
+    if (e.target === opt.backdrop) closeOptimize();
+  });
+
+  function showOptToast(msg){
+    opt.toast.textContent = msg;
+    opt.toast.style.display = "block";
+    if (toastTimer2) clearTimeout(toastTimer2);
+    toastTimer2 = setTimeout(() => {
+      opt.toast.style.display = "none";
+      opt.toast.textContent = "";
+    }, 1300);
+  }
+
+  async function copyToClipboard(text){
+    try{
+      await navigator.clipboard.writeText(text);
+      return true;
+    }catch{
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    }
+  }
+
+  function escapeHtml(s){
+    return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  }
+
+  function highlightText(text, query){
+    const q = (query || "").trim();
+    if (!q) return escapeHtml(text);
+    const esc = q.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("(" + esc + ")", "ig");
+    return escapeHtml(text).replace(re, "<mark>$1</mark>");
+  }
+
+  function filterContent(content, query){
+    const q = (query || "").trim().toLowerCase();
+    if (!q) return content;
+    const lines = content.split("\n");
+    const hits = [];
+    for(let i=0;i<lines.length;i++){
+      if (lines[i].toLowerCase().includes(q)){
+        const start = Math.max(0, i - 2);
+        const end = Math.min(lines.length, i + 4);
+        for(let j=start;j<end;j++) hits.push(lines[j]);
+        hits.push("");
+      }
+    }
+    return hits.length ? hits.join("\n") : "(no matches)";
+  }
+
+  function buildOptimizePrompt(task){
+    const t = (task || "").trim();
+    return `${OPTIMIZE_MODE_DIRECTIVE}
+TASK:
+${t || "(no task provided)"}
+
+OUTPUT REQUIREMENTS:
+- Give the optimized result (code/config/plan) first.
+- Then list measurable improvements (time/allocations/loops/IO/complexity).
+- Include explicit error handling and deterministic behavior where relevant.
+- No placeholders. Runnable code. Avoid regressions.
+`;
+  }
+
+  function renderOptimize(){
+    const raw = contentByTab[currentTab];
+    const q = opt.search.value || "";
+    const filtered = filterContent(raw, q);
+    opt.ref.innerHTML = highlightText(filtered, q);
+    opt.prompt.textContent = buildOptimizePrompt(opt.task.value || "");
+  }
+
+  opt.tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      opt.tabBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentTab = btn.dataset.tab;
+      opt.search.value = "";
+      renderOptimize();
+    });
+  });
+
+  opt.search.addEventListener("input", renderOptimize);
+  opt.task.addEventListener("input", renderOptimize);
+
+  opt.copyTab.addEventListener("click", async () => {
+    const ok = await copyToClipboard(contentByTab[currentTab]);
+    showOptToast(ok ? "Copied tab" : "Copy failed");
+  });
+  opt.copyDirective.addEventListener("click", async () => {
+    const ok = await copyToClipboard(OPTIMIZE_MODE_DIRECTIVE);
+    showOptToast(ok ? "Copied directive" : "Copy failed");
+  });
+  opt.copyPrompt.addEventListener("click", async () => {
+    const ok = await copyToClipboard(buildOptimizePrompt(opt.task.value || ""));
+    showOptToast(ok ? "Copied prompt" : "Copy failed");
+  });
+
+  // Hotkeys
+  globalThis.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.shiftKey && (e.key === "O" || e.key === "o")){
+      e.preventDefault();
+      if (opt.backdrop.classList.contains("open")) closeOptimize();
+      else openOptimize();
+    }
+    if (e.key === "Escape" && opt.backdrop.classList.contains("open")){
+      closeOptimize();
+    }
+  });
+
+  // Initial render
+  renderOptimize();
+})();
+</script>
+
+</body>
+</html>

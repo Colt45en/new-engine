@@ -1,0 +1,27 @@
+"""Shared constants"""
+
+# Server Configuration
+DEFAULT_PORT = 8000
+DEFAULT_HOST = "0.0.0.0"
+
+# WebSocket Configuration
+WS_RECONNECT_ATTEMPTS = 5
+WS_RECONNECT_DELAY = 1000  # milliseconds
+WS_MESSAGE_TIMEOUT = 30  # seconds
+
+# Entity Configuration
+MAX_ENTITIES_PER_WORLD = 100000
+MAX_ENTITY_NAME_LENGTH = 256
+
+# Physics Configuration
+PHYSICS_TICK_RATE = 60
+PHYSICS_GRAVITY = 9.81
+
+# Rendering Configuration
+DEFAULT_VIEWPORT_WIDTH = 1280
+DEFAULT_VIEWPORT_HEIGHT = 720
+DEFAULT_FOV = 45.0
+
+# Storage Configuration
+MAX_WORLD_SIZE = 104857600  # 100 MB
+MAX_BACKUP_COUNT = 10

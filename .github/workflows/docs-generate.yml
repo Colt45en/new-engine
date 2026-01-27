@@ -1,0 +1,33 @@
+name: Docs — generate prompt-lexicon .docx
+
+on:
+  pull_request:
+    paths:
+      - 'docs/prompt-lexicon/**'
+  workflow_dispatch: {}
+
+jobs:
+  generate-docx:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-path }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+      - name: Install generator deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install python-docx
+      - name: Generate .docx
+        working-directory: docs/prompt-lexicon
+        run: |
+          python generate_docx.py optimize-lexicon.md optimize-lexicon.docx
+      - name: Upload generated .docx
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimize-lexicon-docx
+          path: docs/prompt-lexicon/optimize-lexicon.docx

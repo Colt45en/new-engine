@@ -1,0 +1,31 @@
+# Python 3.12 Compatible Requirements
+# Stable versions for Python 3.12 (recommended for production)
+
+fastapi==0.115.7
+starlette==0.40.0
+uvicorn[standard]==0.30.0
+pydantic==2.8.0
+pydantic-settings==2.1.0
+
+# Database and async
+sqlalchemy==2.0.23
+websockets==12.0
+aioredis==2.0.1
+
+# Database drivers
+psycopg2-binary==2.9.9
+pymongo==4.6.0
+motor==3.3.2
+
+# Auth and security
+python-multipart==0.0.6
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.23.2
+httpx==0.26.0
+
+# Environment
+python-dotenv==1.0.0

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cinematic Raymarching Video Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * {margin:0;padding:0;box-sizing:border-box;font-family:'JetBrains Mono',monospace}
+  body{background:#000;color:#fff;min-height:100vh;overflow-x:hidden}
+  .container{max-width:1400px;margin:0 auto;padding:15px}
+  header{text-align:center;padding:20px 0}
+  h1{font-size:2.8rem;margin-bottom:8px;background:linear-gradient(45deg,#ff0080,#00ff80,#8000ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:glow 3s ease-in-out infinite alternate}
+  @keyframes glow{0%{filter:drop-shadow(0 0 5px #ff008055)}100%{filter:drop-shadow(0 0 20px #00ff8055)}}
+  .subtitle{font-size:1rem;opacity:.7;margin-bottom:20px}
+  .app-container{display:grid;grid-template-columns:300px 1fr;gap:20px;height:calc(100vh - 140px)}
+  @media(max-width:900px){.app-container{grid-template-columns:1fr;grid-template-rows:auto 1fr}}
+  .controls{background:rgba(30,30,30,.95);border-radius:8px;padding:20px;-webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px);border:1px solid #333;overflow-y:auto}
+  .control-group{margin-bottom:18px}
+  h3{font-size:.9rem;margin-bottom:8px;color:#00ff80;text-transform:uppercase;letter-spacing:1px}
+  .inline-label{display:flex;align-items:center;gap:6px;margin-top:4px}
+  /* accessible-only label for form controls */
+  .sr-only{position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0}
+  label{display:block;margin-bottom:4px;font-size:.8rem;opacity:.8}
+  input,select,textarea{width:100%;padding:8px;border-radius:4px;background:rgba(0,0,0,.5);border:1px solid #444;color:#fff;font-size:.8rem}
+  input[type="range"]{background:transparent;-webkit-appearance:none;appearance:none;height:20px}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:#00ff80;border-radius:50%;cursor:pointer}
+  input[type="range"]::-webkit-slider-track{background:#333;height:4px;border-radius:2px}
+  textarea{min-height:60px;resize:vertical;font-family:inherit}
+  #canvas-container{width:100%;height:100%}
+  button{background:linear-gradient(135deg,#c00050,#4b0073);color:#fff;border:none;padding:10px;border-radius:4px;cursor:pointer;font-weight:600;transition:.2s;margin:4px 0;font-size:.8rem}
+  button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(255,0,128,.3)}
+  button.record{background:linear-gradient(135deg,#ff4444,#ff0000);font-size:.9rem;padding:12px}
+  .preview{background:#111;border-radius:8px;overflow:hidden;position:relative;border:1px solid #333;display:flex;align-items:center;justify-content:center}
+  canvas{width:100%;height:100%;display:block}
+  .recording-indicator{position:absolute;top:12px;right:12px;background:#ff0000;padding:6px 10px;border-radius:12px;font-size:.7rem;animation:pulse 1s infinite;z-index:10;display:none}
+  @keyframes pulse{0%{opacity:1}50%{opacity:.5}100%{opacity:1}}
+  .status{margin-top:8px;padding:8px;border-radius:4px;background:rgba(0,255,128,.1);text-align:center;font-size:.7rem;display:none;border:1px solid #00ff8033}
+  .video-output{margin-top:20px;text-align:center;display:none}
+  .video-output video{max-width:100%;border-radius:6px;margin-top:10px;background:#000}
+  .shader-selector{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .shader-option{height:32px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:600;transition:.2s;border:1px solid #444}
+  .shader-option:hover{border-color:#00ff80}
+  .shader-option.active{border-color:#ff0080;background:rgba(255,0,128,.1)}
+  .param-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>RAYMARCHING CINEMA</h1>
+    <p class="subtitle">Procedural cinematic experiences through mathematical beauty</p>
+  </header>
+
+  <div class="app-container">
+    <div class="controls">
+      <div class="control-group">
+        <h3>Shader Scene</h3>
+        <div class="shader-selector">
+          <div class="shader-option active" data-shader="fractal">Fractal</div>
+          <div class="shader-option" data-shader="tunnel">Tunnel</div>
+          <div class="shader-option" data-shader="galaxy">Galaxy</div>
+          <div class="shader-option" data-shader="crystal">Crystal</div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Audio Reactive</h3>
+        <label for="beat-intensity">Beat Intensity</label>
+        <input id="beat-intensity" type="range" min="0" max="100" value="75" title="Beat intensity" aria-label="Beat intensity" />
+        <label for="freq-response">Frequency Response</label>
+        <input id="freq-response" type="range" min="0" max="100" value="60" title="Frequency response" aria-label="Frequency response" />
+        <label class="inline-label">
+          <input id="use-mic" type="checkbox" title="Use microphone for audio-reactive mode" aria-checked="false" /> Live Microphone
+        </label>
+      </div>
+
+      <div class="control-group">
+        <h3>Visual Parameters</h3>
+        <div class="param-row">
+          <div>
+            <label for="complexity">Complexity</label>
+            <input id="complexity" type="range" min="1" max="20" value="8" title="Visual complexity" aria-label="Visual complexity" />
+          </div>
+          <div>
+            <label for="speed">Speed</label>
+            <input id="speed" type="range" min="0.1" max="5" step="0.1" value="1" title="Animation speed" aria-label="Animation speed" />
+          </div>
+        </div>
+        <div class="param-row">
+          <div>
+            <label for="distortion">Distortion</label>
+            <input id="distortion" type="range" min="0" max="100" value="30" title="Distortion" aria-label="Distortion" />
+          </div>
+          <div>
+            <label for="zoom">Zoom</label>
+            <input id="zoom" type="range" min="0.1" max="10" step="0.1" value="1" title="Zoom" aria-label="Zoom" />
+          </div>
+        </div>
+        <label for="color-palette">Color Palette</label>
+        <select id="color-palette" title="Color palette" aria-label="Color palette">
+          <option value="neon">Neon Cyberpunk</option>
+          <option value="cosmic">Cosmic Deep</option>
+          <option value="fire">Fire & Ice</option>
+          <option value="ocean">Ocean Dreams</option>
+          <option value="synthwave">Synthwave</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <h3>Text Overlay</h3>
+        <label for="title-text">Title</label>
+        <input id="title-text" type="text" value="RAYMARCHED" placeholder="Enter title" />
+        <label for="subtitle-text">Subtitle</label>
+        <input id="subtitle-text" type="text" value="CINEMA" placeholder="Enter subtitle" />
+      </div>
+
+      <div class="control-group">
+        <h3>Recording</h3>
+        <div class="param-row">
+          <div>
+            <label for="duration">Duration (s)</label>
+            <input id="duration" type="number" value="10" min="3" max="60" title="Recording duration in seconds" aria-label="Recording duration" />
+          </div>
+          <div>
+            <label for="quality">Quality</label>
+            <select id="quality" title="Recording quality" aria-label="Recording quality">
+              <option value="720p">720p</option>
+              <option value="1080p" selected>1080p</option>
+              <option value="4k">4K</option>
+            </select>
+          </div>
+        </div>
+        <button id="record-btn" class="record">◉ GENERATE VIDEO</button>
+        <button id="download-btn">⬇ DOWNLOAD</button>
+      </div>
+
+      <div id="status-message" class="status"></div>
+    </div>
+
+    <div class="preview">
+      <div class="recording-indicator">● REC</div>
+      <div id="canvas-container"></div>
+    </div>
+  </div>
+
+  <div id="video-output" class="video-output">
+    <h3>Generated Video</h3>
+    <video id="result-video" controls></video>
+  </div>
+</div>
+
+<script>
+(() => {
+  const state = {
+    currentShader: 'fractal',
+    recording: false,
+    mediaRecorder: null,
+    recordedChunks: [],
+    videoUrl: null,
+
+    audioLevel: 0,
+    micStream: null,
+    analyser: null,
+    audioCtx: null,
+
+    overlayCanvas: null,
+    overlayCtx: null,
+
+    compositor: null,
+    compositorCtx: null,
+
+    previewW: 0,
+    previewH: 0,
+    previewPixelRatio: 1,
+
+    restore: null
+  };
+
+  const canvasContainer = document.getElementById('canvas-container');
+  const recordBtn = document.getElementById('record-btn');
+  const downloadBtn = document.getElementById('download-btn');
+  const statusMessage = document.getElementById('status-message');
+  const recordingIndicator = document.querySelector('.recording-indicator');
+  const videoOutput = document.getElementById('video-output');
+  const resultVideo = document.getElementById('result-video');
+
+  const QUALITY_PRESETS = {
+    "720p":  { w: 1280, h: 720 },
+    "1080p": { w: 1920, h: 1080 },
+    "4k":    { w: 3840, h: 2160 }
+  };
+
+  const PALETTES = {
+    neon:     ['#ff00ff','#00ffff','#00ff00'],
+    cosmic:   ['#2b2d42','#8d99ae','#ef233c'],
+    fire:     ['#ff6b6b','#ffe66d','#4ecdc4'],
+    ocean:    ['#003049','#80ced7','#c1fba4'],
+    synthwave:['#ff0080','#00ffc6','#6a00ff']
+  };
+
+  function showStatus(msg, ok = true) {
+    statusMessage.style.display = 'block';
+    statusMessage.style.borderColor = ok ? '#00ff8033' : '#ff444433';
+    statusMessage.style.background = ok ? 'rgba(0,255,128,.1)' : 'rgba(255,68,68,.12)';
+    statusMessage.textContent = msg;
+  }
+  function clearStatus() {
+    statusMessage.style.display = 'none';
+    statusMessage.textContent = '';
+  }
+
+  // ------------------ Shaders ------------------
+  const VERT = `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+    }
+  `;
+
+  // Shared helpers injected into fragments
+  const FRAG_COMMON = `
+    precision highp float;
+    uniform float time;
+    uniform float audioLevel;
+    uniform float complexity;
+    uniform float distortion;
+    uniform float speed;
+    uniform float zoom;
+    uniform vec2  resolution;
+    uniform vec3  colorA;
+    uniform vec3  colorB;
+    uniform vec3  colorC;
+    varying vec2 vUv;
+
+    float hash21(vec2 p){
+      p = fract(p*vec2(123.34, 345.45));
+      p += dot(p, p+34.345);
+      return fract(p.x*p.y);
+    }
+
+    vec3 palette(float t){
+      // 3-color cosine-ish blend
+      vec3 a = colorA;
+      vec3 b = colorB;
+      vec3 c = colorC;
+      float k = 0.5 + 0.5*sin(t);
+      vec3 ab = mix(a,b,k);
+      return mix(ab,c, clamp(audioLevel,0.0,1.0)*0.6);
+    }
+  `;
+
+  const shaders = {
+    fractal: {
+      vertex: VERT,
+      fragment: FRAG_COMMON + `
+        float sdBox(vec3 p, vec3 b) {
+          vec3 q = abs(p) - b;
+          return length(max(q,0.0)) + min(max(q.x,max(q.y,q.z)),0.0);
+        }
+
+        float map(vec3 pos){
+          vec3 q = pos;
+          float s = 1.0;
+          float d = 1e6;
+          int iters = int(clamp(complexity, 1.0, 20.0));
+
+          for(int i=0;i<20;i++){
+            if (i >= iters) break;
+            float t = time*speed*0.5 + float(i)*0.7;
+            q = abs(q) - vec3(0.5 + sin(t)*0.3);
+            q *= 1.15 + audioLevel*0.25;
+            q = q.zxy;
+            s *= 1.18 + audioLevel*0.15;
+            float box = sdBox(q, vec3(0.12 + sin(t*2.0)*0.05)) / s;
+            d = min(d, box);
+          }
+          return d;
+        }
+
+        vec3 calcNormal(vec3 pos){
+          vec2 e = vec2(1.0,-1.0)*0.0005;
+          return normalize(
+            e.xyy*map(pos+e.xyy)+
+            e.yyx*map(pos+e.yyx)+
+            e.yxy*map(pos+e.yxy)+
+            e.xxx*map(pos+e.xxx)
+          );
+        }
+
+        void main(){
+          vec2 uv = (vUv - 0.5) * 2.0;
+          uv.x *= resolution.x / resolution.y;
+
+          vec3 ro = vec3(0.0, 0.0, -2.2/zoom);
+          vec3 rd = normalize(vec3(uv, 1.0));
+
+          float distortAmount = (distortion*0.01) * (0.2 + 0.8*audioLevel);
+          rd.xy += sin(time*speed + rd.z*10.0) * distortAmount;
+
+          float t = 0.0;
+          vec3 col = vec3(0.0);
+
+          for(int i=0;i<96;i++){
+            vec3 p = ro + rd*t;
+            float d = map(p);
+            if(d < 0.001){
+              vec3 n = calcNormal(p);
+              vec3 l = normalize(vec3(1.0, 1.0, -1.0));
+              float diff = max(dot(n,l), 0.0);
+              float rim = pow(1.0 - max(dot(n, -rd), 0.0), 2.0);
+              vec3 base = palette(t*0.15 + time*0.6);
+              col = base * (diff*1.2 + rim*0.9);
+              break;
+            }
+            t += d*0.55;
+            if(t > 12.0) break;
+          }
+
+          // glow-ish background
+          col += 0.06 * palette(length(uv)*2.0 + time*0.4) * (0.7 + audioLevel);
+
+          col = pow(col, vec3(0.4545));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    },
+
+    tunnel: {
+      vertex: VERT,
+      fragment: FRAG_COMMON + `
+        void main(){
+          vec2 uv = (vUv - 0.5) * 2.0;
+          uv.x *= resolution.x / resolution.y;
+
+          float t = time*speed;
+          float z = t*1.2;
+          float a = atan(uv.y, uv.x);
+          float r = length(uv);
+
+          float warp = (distortion*0.01) * (0.3 + audioLevel);
+          a += sin(z*0.7 + r*6.0) * warp;
+          float rings = sin((1.0/(r+0.25))*6.0 - z*3.0);
+          float stripes = sin(a*10.0 + z*2.5);
+
+          float v = 0.55 + 0.45*(rings*stripes);
+          v *= 1.0 - smoothstep(0.0, 1.8, r);
+
+          vec3 col = palette(a*0.6 + z*0.2) * v;
+          col += 0.08 * palette(r*3.0 - z);
+
+          col = pow(col, vec3(0.4545));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    },
+
+    galaxy: {
+      vertex: VERT,
+      fragment: FRAG_COMMON + `
+        void main(){
+          vec2 uv = (vUv - 0.5) * 2.0;
+          uv.x *= resolution.x / resolution.y;
+
+          float t = time*speed;
+          float r = length(uv);
+          float ang = atan(uv.y, uv.x);
+
+          float swirl = (distortion*0.01) * (0.6 + 0.8*audioLevel);
+          ang += (1.0/(r+0.35)) * 0.25 * sin(t*0.8) * swirl;
+
+          vec2 p = vec2(cos(ang), sin(ang)) * r;
+          p *= (1.2/zoom);
+
+          // starfield
+          float stars = 0.0;
+          for(int i=0;i<6;i++){
+            vec2 q = p * (4.0 + float(i)*2.3) + vec2(t*0.02*float(i+1), -t*0.03);
+            float h = hash21(floor(q*120.0));
+            float s = smoothstep(0.995, 1.0, h);
+            stars += s * (0.15 + 0.18*float(i));
+          }
+
+          // core glow
+          float core = exp(-r*2.2) * (0.8 + 0.6*audioLevel);
+
+          vec3 col = palette(t*0.4 + r*2.0) * (0.15 + core);
+          col += palette(ang*0.5 + t*0.1) * stars;
+
+          // faint nebula
+          float neb = 0.5 + 0.5*sin( (p.x*3.0 + p.y*2.0) + t*0.6 );
+          col += 0.08 * palette(neb + t*0.2) * (0.3 + 0.7*core);
+
+          col = pow(col, vec3(0.4545));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    },
+
+    crystal: {
+      vertex: VERT,
+      fragment: FRAG_COMMON + `
+        float sdOcta(vec3 p, float s){
+          p = abs(p);
+          return (p.x+p.y+p.z - s) * 0.57735027;
+        }
+
+        float map(vec3 p){
+          float k = 0.6 + 0.25*audioLevel;
+          float w = (distortion*0.01) * 0.6;
+          p.xy *= mat2(cos(time*0.2*speed), -sin(time*0.2*speed),
+                       sin(time*0.2*speed),  cos(time*0.2*speed));
+          p += 0.15*sin(p.zxy*3.0 + time*speed) * w;
+          float d = sdOcta(p, 0.9*k);
+          return d;
+        }
+
+        vec3 normal(vec3 p){
+          vec2 e = vec2(1.0,-1.0)*0.001;
+          return normalize(
+            e.xyy*map(p+e.xyy)+
+            e.yyx*map(p+e.yyx)+
+            e.yxy*map(p+e.yxy)+
+            e.xxx*map(p+e.xxx)
+          );
+        }
+
+        void main(){
+          vec2 uv = (vUv - 0.5) * 2.0;
+          uv.x *= resolution.x/resolution.y;
+
+          vec3 ro = vec3(0.0, 0.0, -2.4/zoom);
+          vec3 rd = normalize(vec3(uv, 1.0));
+
+          float t = 0.0;
+          vec3 col = vec3(0.0);
+
+          for(int i=0;i<96;i++){
+            vec3 p = ro + rd*t;
+            float d = map(p);
+            if(d < 0.001){
+              vec3 n = normal(p);
+              vec3 l = normalize(vec3(-0.7, 1.0, -0.6));
+              float diff = max(dot(n,l), 0.0);
+              float spec = pow(max(dot(reflect(-l,n), -rd), 0.0), 32.0);
+              float fres = pow(1.0 - max(dot(n,-rd), 0.0), 3.0);
+
+              vec3 base = palette(t*0.35 + time*0.7);
+              col = base*(0.25 + diff*1.1) + vec3(1.0)*spec*0.8 + base*fres*0.9;
+              break;
+            }
+            t += d*0.7;
+            if(t > 10.0) break;
+          }
+
+          col += 0.05 * palette(length(uv)*2.5 + time*0.3);
+          col = pow(col, vec3(0.4545));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    }
+  };
+
+  // ------------------ Three scene ------------------
+  let scene, camera, renderer, mesh, material, clock;
+
+  function getUniforms(w, h) {
+    const u = {
+      time: { value: 0 },
+      audioLevel: { value: 0 },
+      complexity: { value: Number.parseFloat(document.getElementById('complexity').value) },
+      distortion: { value: Number.parseFloat(document.getElementById('distortion').value) },
+      zoom: { value: Number.parseFloat(document.getElementById('zoom').value) },
+      speed: { value: Number.parseFloat(document.getElementById('speed').value) },
+      resolution: { value: new THREE.Vector2(w, h) },
+      colorA: { value: new THREE.Color('#ff00ff') },
+      colorB: { value: new THREE.Color('#00ffff') },
+      colorC: { value: new THREE.Color('#00ff00') }
+    };
+    applyPaletteToUniforms(u);
+    return u;
+  }
+
+  function applyPaletteToUniforms(uniforms) {
+    const sel = document.getElementById('color-palette').value;
+    const [a,b,c] = PALETTES[sel] || PALETTES.neon;
+    uniforms.colorA.value.set(a);
+    uniforms.colorB.value.set(b);
+    uniforms.colorC.value.set(c);
+  }
+
+  function makeMaterial(shaderKey, w, h) {
+    const sh = shaders[shaderKey];
+    if (!sh) throw new Error(`Unknown shader: ${shaderKey}`);
+    return new THREE.ShaderMaterial({
+      vertexShader: sh.vertex,
+      fragmentShader: sh.fragment,
+      uniforms: getUniforms(w, h)
+    });
+  }
+
+  function initScene() {
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+    camera.position.z = 2;
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setClearColor(0x000000, 1);
+
+    // preview size
+    const rect = canvasContainer.getBoundingClientRect();
+    state.previewW = Math.max(2, Math.floor(rect.width));
+    state.previewH = Math.max(2, Math.floor(rect.height));
+    state.previewPixelRatio = Math.max(1, window.devicePixelRatio || 1);
+
+    renderer.setPixelRatio(state.previewPixelRatio);
+    renderer.setSize(state.previewW, state.previewH, false);
+    canvasContainer.appendChild(renderer.domElement);
+
+    clock = new THREE.Clock();
+
+    const geom = new THREE.PlaneGeometry(2, 2);
+    material = makeMaterial(state.currentShader, state.previewW, state.previewH);
+    mesh = new THREE.Mesh(geom, material);
+    scene.add(mesh);
+
+    // Overlay canvas (DOM, absolute)
+    state.overlayCanvas = document.createElement('canvas');
+    state.overlayCanvas.width = state.previewW * state.previewPixelRatio;
+    state.overlayCanvas.height = state.previewH * state.previewPixelRatio;
+    state.overlayCanvas.style.position = 'absolute';
+    state.overlayCanvas.style.inset = '0';
+    state.overlayCanvas.style.pointerEvents = 'none';
+    canvasContainer.style.position = 'relative';
+    canvasContainer.appendChild(state.overlayCanvas);
+    state.overlayCtx = state.overlayCanvas.getContext('2d');
+
+    // Compositor canvas (off-DOM)
+    state.compositor = document.createElement('canvas');
+    state.compositor.width = state.previewW * state.previewPixelRatio;
+    state.compositor.height = state.previewH * state.previewPixelRatio;
+    state.compositorCtx = state.compositor.getContext('2d');
+
+    animate();
+  }
+
+  function drawOverlay(w, h, pixelRatio) {
+    const ctx = state.overlayCtx;
+    if (!ctx) return;
+
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0, state.overlayCanvas.width, state.overlayCanvas.height);
+
+    ctx.scale(pixelRatio, pixelRatio);
+
+    const title = document.getElementById('title-text').value || '';
+    const sub = document.getElementById('subtitle-text').value || '';
+
+    // soft shadow
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 14;
+
+    ctx.font = 'bold 48px JetBrains Mono';
+    ctx.fillStyle = '#ff0080';
+    ctx.fillText(title, w/2, 90);
+
+    ctx.font = 'bold 28px JetBrains Mono';
+    ctx.fillStyle = '#00ff80';
+    ctx.fillText(sub, w/2, 135);
+
+    ctx.shadowBlur = 0;
+  }
+
+  function computeAudioLevel() {
+    if (!state.analyser) return null;
+
+    const beatGain = Number.parseFloat(document.getElementById('beat-intensity').value) / 100;
+    const freqGain = Number.parseFloat(document.getElementById('freq-response').value) / 100;
+
+    const buf = new Uint8Array(state.analyser.frequencyBinCount);
+    state.analyser.getByteFrequencyData(buf);
+
+    const lowBins = 32;
+    const midStart = 32, midEnd = 160;
+
+    let low = 0;
+    for (let i=0;i<lowBins;i++) low += buf[i];
+    low /= (lowBins * 255);
+
+    let mid = 0;
+    const midBins = (midEnd - midStart);
+    for (let i=midStart;i<midEnd;i++) mid += buf[i];
+    mid /= (midBins * 255);
+
+    const v = Math.min(1, low*beatGain + mid*freqGain*0.6);
+    return v;
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    const elapsed = clock.getElapsedTime();
+    const u = material.uniforms;
+
+    const mic = computeAudioLevel();
+    if (mic === null) {
+      // fallback pulse
+      state.audioLevel = 0.35 + 0.35*Math.sin(elapsed*1.7) + 0.15*Math.sin(elapsed*6.1);
+      state.audioLevel = Math.max(0, Math.min(1, state.audioLevel));
+    } else {
+      state.audioLevel = mic;
+    }
+
+    u.time.value = elapsed;
+    u.audioLevel.value = state.audioLevel;
+    u.complexity.value = Number.parseFloat(document.getElementById('complexity').value);
+    u.distortion.value = Number.parseFloat(document.getElementById('distortion').value);
+    u.zoom.value = Number.parseFloat(document.getElementById('zoom').value);
+    u.speed.value = Number.parseFloat(document.getElementById('speed').value);
+
+    renderer.render(scene, camera);
+
+    // preview draw + composite (use preview dims)
+    const w = state.previewW;
+    const h = state.previewH;
+    const pr = state.previewPixelRatio;
+
+    drawOverlay(w, h, pr);
+
+    // compositor = webgl + overlay, matching backing resolution
+    state.compositorCtx.clearRect(0,0, state.compositor.width, state.compositor.height);
+    state.compositorCtx.drawImage(renderer.domElement, 0, 0, state.compositor.width, state.compositor.height);
+    state.compositorCtx.drawImage(state.overlayCanvas, 0, 0, state.compositor.width, state.compositor.height);
+  }
+
+  function resizePreview() {
+    if (state.recording) return; // don't fight recording mode
+    const rect = canvasContainer.getBoundingClientRect();
+    state.previewW = Math.max(2, Math.floor(rect.width));
+    state.previewH = Math.max(2, Math.floor(rect.height));
+    state.previewPixelRatio = Math.max(1, window.devicePixelRatio || 1);
+
+    renderer.setPixelRatio(state.previewPixelRatio);
+    renderer.setSize(state.previewW, state.previewH, false);
+    camera.aspect = state.previewW / state.previewH;
+    camera.updateProjectionMatrix();
+
+    // update uniforms (resolution should match css pixels, not backing)
+    material.uniforms.resolution.value.set(state.previewW, state.previewH);
+
+    // resize overlay backing + compositor backing
+    state.overlayCanvas.width = state.previewW * state.previewPixelRatio;
+    state.overlayCanvas.height = state.previewH * state.previewPixelRatio;
+    state.compositor.width = state.previewW * state.previewPixelRatio;
+    state.compositor.height = state.previewH * state.previewPixelRatio;
+  }
+
+  // ------------------ UI wiring ------------------
+  document.querySelectorAll('.shader-option').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.shader-option').forEach(e => e.classList.remove('active'));
+      el.classList.add('active');
+
+      const key = el.dataset.shader;
+      state.currentShader = key;
+
+      try {
+        const newMat = makeMaterial(key, state.previewW, state.previewH);
+        // swap safely
+        mesh.material.dispose();
+        mesh.material = newMat;
+        material = newMat;
+        clearStatus();
+      } catch (err) {
+        showStatus(`Shader error: ${err.message}`, false);
+      }
+    });
+  });
+
+  document.getElementById('color-palette').addEventListener('change', () => {
+    applyPaletteToUniforms(material.uniforms);
+  });
+
+  // Microphone toggle
+  const micToggle = document.getElementById('use-mic');
+  micToggle.addEventListener('change', async (e) => {
+    if (!e.target.checked) {
+      if (state.micStream) state.micStream.getTracks().forEach(t => t.stop());
+      state.micStream = null;
+      state.analyser = null;
+      if (state.audioCtx) { try { await state.audioCtx.close(); } catch (err) { console.warn('AudioContext close failed', err); } }
+      state.audioCtx = null;
+      showStatus('Mic disabled. Using synthetic audio.', true);
+      setTimeout(clearStatus, 1200);
+      return;
+    }
+
+    try {
+      state.micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      state.audioCtx = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+      await state.audioCtx.resume();
+
+      const src = state.audioCtx.createMediaStreamSource(state.micStream);
+      state.analyser = state.audioCtx.createAnalyser();
+      state.analyser.fftSize = 1024;
+      src.connect(state.analyser);
+
+      showStatus('Mic enabled ✅ Audio-reactive mode live.', true);
+      setTimeout(clearStatus, 1400);
+    } catch (err) {
+      console.warn('Mic permission failed', err);
+      micToggle.checked = false;
+      state.micStream = null;
+      state.analyser = null;
+      showStatus('Mic permission failed. Falling back to synthetic audio.', false);
+      setTimeout(clearStatus, 1800);
+    }
+  });
+
+  function pickMimeType() {
+    const candidates = [
+      'video/webm;codecs=vp9',
+      'video/webm; codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm; codecs=vp8',
+      'video/webm'
+    ];
+    for (const mt of candidates) {
+      if (globalThis.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(mt)) return mt;
+    }
+    return '';
+  }
+
+  function setRecordingResolution(w, h) {
+    // save restore snapshot once
+    state.restore = {
+      w: state.previewW,
+      h: state.previewH,
+      pr: state.previewPixelRatio
+    };
+
+    // for exact output pixels, use pixelRatio=1 and setSize directly
+    renderer.setPixelRatio(1);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+
+    material.uniforms.resolution.value.set(w, h);
+
+    // overlay + compositor should match output pixels exactly (no PR scaling)
+    state.overlayCanvas.width = w;
+    state.overlayCanvas.height = h;
+    state.compositor.width = w;
+    state.compositor.height = h;
+  }
+
+  function restorePreviewResolution() {
+    if (!state.restore) return;
+
+    // restore preview snapshot
+    state.previewW = state.restore.w;
+    state.previewH = state.restore.h;
+    state.previewPixelRatio = state.restore.pr;
+
+    renderer.setPixelRatio(state.previewPixelRatio);
+    renderer.setSize(state.previewW, state.previewH, false);
+    camera.aspect = state.previewW / state.previewH;
+    camera.updateProjectionMatrix();
+
+    material.uniforms.resolution.value.set(state.previewW, state.previewH);
+
+    state.overlayCanvas.width = state.previewW * state.previewPixelRatio;
+    state.overlayCanvas.height = state.previewH * state.previewPixelRatio;
+    state.compositor.width = state.previewW * state.previewPixelRatio;
+    state.compositor.height = state.previewH * state.previewPixelRatio;
+
+    state.restore = null;
+  }
+
+  recordBtn.addEventListener('click', async () => {
+    if (state.recording) return;
+
+    const durSec = Math.max(3, Math.min(60, Number.parseInt(document.getElementById('duration').value || '10', 10)));
+    const qualitySel = document.getElementById('quality').value;
+    const preset = QUALITY_PRESETS[qualitySel] || QUALITY_PRESETS["1080p"];
+
+    // switch to recording resolution
+    state.recording = true;
+    recordingIndicator.style.display = 'block';
+    showStatus(`Recording ${preset.w}×${preset.h} for ${durSec}s...`, true);
+
+    setRecordingResolution(preset.w, preset.h);
+
+    // IMPORTANT: during recording, overlay must draw with pixelRatio=1
+    // We do that automatically because overlayCanvas is output-sized now.
+
+    // capture compositor stream (composited in animate())
+    const stream = state.compositor.captureStream(30);
+    const mimeType = pickMimeType();
+    let recorder;
+    try {
+      recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    } catch (err) {
+      console.warn('MediaRecorder failed to start', err);
+      state.recording = false;
+      recordingIndicator.style.display = 'none';
+      restorePreviewResolution();
+      showStatus('MediaRecorder failed to start in this browser.', false);
+      return;
+    }
+
+    state.mediaRecorder = recorder;
+    state.recordedChunks = [];
+
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) state.recordedChunks.push(e.data);
+    };
+
+    recorder.onstop = () => {
+      const blob = new Blob(state.recordedChunks, { type: recorder.mimeType || 'video/webm' });
+      if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+      state.videoUrl = URL.createObjectURL(blob);
+
+      resultVideo.src = state.videoUrl;
+      videoOutput.style.display = 'block';
+
+      state.recording = false;
+      recordingIndicator.style.display = 'none';
+      showStatus('Done ✅ Video generated.', true);
+      setTimeout(clearStatus, 1400);
+
+      restorePreviewResolution();
+    };
+
+    recorder.start();
+
+    // stop after duration
+    setTimeout(() => {
+      try { recorder.stop(); } catch (err) { console.warn('Recorder stop failed', err); }
+    }, durSec * 1000);
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (!state.videoUrl) {
+      showStatus('No video yet. Click “GENERATE VIDEO” first.', false);
+      setTimeout(clearStatus, 1200);
+      return;
+    }
+    const qualitySel = document.getElementById('quality').value;
+    const a = document.createElement('a');
+    a.href = state.videoUrl;
+    a.download = `cinematic_${state.currentShader}_${qualitySel}.webm`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  globalThis.addEventListener('resize', () => resizePreview());
+
+  // init
+  initScene();
+  resizePreview();
+})();
+</script>
+</body>
+</html>

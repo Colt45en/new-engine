@@ -1,0 +1,3 @@
+{"id":"t1","input":"What time is it in ms?","expect_contains":"TOOL_OUTPUTS"}
+{"id":"t2","input":"Compute sqrt(9) using math tool.","expect_contains":"TOOL_OUTPUTS"}
+{"id":"t3","input":"Explain what optimize means in prompting.","expect_contains":"optimize"}

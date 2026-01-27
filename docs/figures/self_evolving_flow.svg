@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200" viewBox="0 0 800 200">
+  <style>
+    .blk { fill: #ffffff; stroke: #1f2937; stroke-width:1.5px; rx:6px; }
+    .txt { font-family: Arial, sans-serif; font-size:13px; fill:#111827; }
+    .arr { stroke:#111827; stroke-width:1.5px; fill:none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111827" />
+    </marker>
+  </defs>
+
+  <!-- Blocks -->
+  <rect class="blk" x="20" y="40" width="120" height="40" rx="6"/>
+  <text class="txt" x="80" y="65" text-anchor="middle">Problem</text>
+
+  <rect class="blk" x="180" y="40" width="140" height="40" rx="6"/>
+  <text class="txt" x="250" y="65" text-anchor="middle">Data</text>
+
+  <rect class="blk" x="350" y="40" width="160" height="40" rx="6"/>
+  <text class="txt" x="430" y="65" text-anchor="middle">Model</text>
+
+  <rect class="blk" x="540" y="40" width="160" height="40" rx="6"/>
+  <text class="txt" x="620" y="65" text-anchor="middle">Simulation</text>
+
+  <rect class="blk" x="540" y="110" width="160" height="40" rx="6"/>
+  <text class="txt" x="620" y="135" text-anchor="middle">Evaluation</text>
+
+  <rect class="blk" x="350" y="110" width="160" height="40" rx="6"/>
+  <text class="txt" x="430" y="135" text-anchor="middle">Update</text>
+
+  <!-- Arrows -->
+  <path class="arr" d="M140 60 L180 60"/>
+  <path class="arr" d="M320 60 L350 60"/>
+  <path class="arr" d="M510 60 L540 60"/>
+  <path class="arr" d="M620 80 L620 110"/>
+  <path class="arr" d="M540 130 L510 130"/>
+  <path class="arr" d="M470 130 L430 130"/>
+  <path class="arr" d="M430 120 L430 80"/>
+</svg>

@@ -1,0 +1,26 @@
+% self_evolving_flow.tex
+% Small LaTeX/tikz flowchart illustrating the Self‑Evolving ML System
+% Render with: pdflatex self_evolving_flow.tex
+% Optional: pdfcrop + convert (ImageMagick) to produce PNG
+
+\documentclass[tikz,border=2mm]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[node distance=10mm, >=Stealth]
+  \tikzstyle{block} = [rectangle, draw=black, fill=white, rounded corners, text width=30mm, align=center, minimum height=8mm]
+  \node[block] (problem) {Problem Definition};
+  \node[block, right=of problem] (data) {Data Specification};
+  \node[block, right=of data] (model) {Model Architecture};
+  \node[block, right=of model] (sim) {World Simulation};
+  \node[block, below=of sim] (eval) {Outcome Evaluation};
+  \node[block, left=of eval] (update) {Model Adjustment};
+
+  \draw[->] (problem) -- (data);
+  \draw[->] (data) -- (model);
+  \draw[->] (model) -- (sim);
+  \draw[->] (sim) -- (eval);
+  \draw[->] (eval) -- (update);
+  \draw[->] (update) -- (model);
+\end{tikzpicture}
+\end{document}

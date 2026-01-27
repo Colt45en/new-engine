@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workspace Pro — Notes + Tasks (Neon Glass + Textra)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+  <style>
+    /* Minimal inline styling preserved from designer-provided theme for demo purposes. */
+    :root{ --void:#070B14; --cyan:#2FF6FF; --text:#D8F9FF; --r:18px; }
+    html,body{height:100%;margin:0;background:radial-gradient(1200px 700px at 20% 10%, rgba(47,246,255,.18), transparent 55%), linear-gradient(180deg,#050811,var(--void));color:var(--text);font-family:Inter,ui-sans-serif,system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    .glass{background:rgba(11,31,51,.56);border-radius:var(--r);box-shadow:0 18px 60px rgba(0,0,0,.45);border:1px solid rgba(47,246,255,.12);}
+    .container{max-width:1200px;margin:28px auto;padding:20px;display:grid;grid-template-columns:320px 1fr;gap:20px;min-height:76vh}
+    .sidebar{display:flex;flex-direction:column;gap:12px;padding:16px}
+    .main{padding:18px;display:flex;flex-direction:column;gap:12px}
+    .btn-neon{background:linear-gradient(180deg, rgba(47,246,255,.75), rgba(47,246,255,.55));border:1px solid rgba(47,246,255,.9);color:#001f1f;padding:8px 12px;border-radius:12px;cursor:pointer}
+    .input-glass{background:rgba(7,11,20,.48);border:1px solid rgba(47,246,255,.18);padding:10px;border-radius:12px;color:var(--text);width:100%;}
+    .list{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto}
+    .item{padding:10px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+    .textra-wrap{display:flex;flex-direction:column;height:560px;border-radius:18px;overflow:hidden;border:1px solid rgba(47,246,255,.12);background:linear-gradient(180deg, rgba(11,31,51,.66), rgba(11,31,51,.38));}
+    .textra-toolbar{display:flex;gap:8px;padding:10px;border-bottom:1px solid rgba(255,255,255,.04)}
+    .textra-editor{padding:16px;outline:none;flex:1;overflow:auto;color:var(--text);line-height:1.65}
+    .tasks{display:flex;flex-direction:column;gap:8px}
+    pre{background:rgba(0,0,0,0.28);padding:12px;border-radius:12px;color:var(--text);overflow:auto}
+    @media (max-width:980px){.container{grid-template-columns:1fr;}.sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <aside class="sidebar glass">
+<div class="flex-between"> 
+        <div class="text-700">Workspace Pro</div>
+        <div class="subtitle">Textra • Neon</div>
+      </div>
+
+      <div>
+        <input id="search-input" class="input-glass" placeholder="Search notes…" />
+      </div>
+
+      <div class="flex-gap-8">
+        <button id="new-note-btn" class="btn-neon">New Note</button>
+        <button id="open-tasks-btn" class="btn-neon">Tasks</button>
+      </div>
+
+      <div class="list" id="note-list" aria-label="note list">
+        <!-- populated by JS -->
+      </div>
+
+      <div class="mt-auto subtitle">Local-only demo — data persists in localStorage.</div>
+    </aside>
+
+    <main class="main glass">
+      <div class="flex-between flex-gap-12">
+        <div>
+          <input id="note-title" class="input-glass w-320 note-title-large" placeholder="Untitled note" />
+          <div id="last-edited" class="subtitle"></div>
+        </div>
+        <div class="flex-gap-8">
+          <button id="backup-btn" class="btn-neon">Backup</button>
+          <button id="restore-btn" class="btn-neon">Restore</button>
+        </div>
+      </div>
+
+      <div class="textra-wrap">
+        <div class="textra-toolbar">
+          <button class="textra-btn" data-cmd="bold">B</button>
+          <button class="textra-btn" data-cmd="italic">I</button>
+          <button class="textra-btn" data-cmd="code">{ }</button>
+        </div>
+        <div id="note-content-textra" class="textra-editor" contenteditable="true" spellcheck="false" aria-label="note editor"></div>
+      </div>
+
+      <div class="flex-gap-12 ai-flex-start">
+        <div class="flex-1">
+          <h3 class="m0-b8">Tasks</h3>
+          <div class="flex-gap-8 mb-8 ai-center">
+            <input id="task-input" class="input-glass" placeholder="New task…" />
+            <button id="task-add" class="btn-neon">Add</button>
+          </div>
+          <div class="tasks" id="task-list"></div>
+        </div>
+        <div class="w-320">
+          <h4 class="m-0">Quick Export</h4>
+          <pre id="export-box">{}</pre>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Minimal wiring: load/save localStorage and expose small API for unit tests
+    const KEY = 'workspace_pro_demo_v1';
+    function nowIso(){ return new Date().toISOString(); }
+    function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+    function load(){
+      try{ const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; }catch{return null}
+    }
+    function save(state){ localStorage.setItem(KEY, JSON.stringify(state)); document.getElementById('export-box').textContent = JSON.stringify(state,null,2); }
+
+    const state = load() || { notes: [{id:uid(), title:'Welcome', content:'<p>Start typing…</p>', updatedAt: nowIso()}], tasks: [] };
+
+    const els = {
+      list: document.getElementById('note-list'),
+      title: document.getElementById('note-title'),
+      content: document.getElementById('note-content-textra'),
+      taskInput: document.getElementById('task-input'),
+      taskList: document.getElementById('task-list')
+    };
+
+    function render(){
+      els.list.innerHTML = '';
+      for(const n of state.notes){
+        const d = document.createElement('div'); d.className = 'item'; d.textContent = n.title || 'Untitled'; d.onclick = ()=>openNote(n.id);
+        els.list.appendChild(d);
+      }
+      const cur = state.notes[0];
+      els.title.value = cur.title; els.content.innerHTML = cur.content; document.getElementById('last-edited').textContent = 'Updated ' + new Date(cur.updatedAt).toLocaleString();
+      els.taskList.innerHTML = state.tasks.map(t=>`<div class="item">${t.title}</div>`).join('');
+      save(state);
+    }
+    function openNote(id){
+      const n = state.notes.find(x => x.id === id);
+      if (!n) return;
+      els.title.value = n.title;
+      els.content.innerHTML = n.content;
+    }
+    document.getElementById('new-note-btn').addEventListener('click', () => {
+      const n = { id: uid(), title: 'New note', content: '<p></p>', updatedAt: nowIso() };
+      state.notes.unshift(n);
+      render();
+    });
+    document.getElementById('task-add').addEventListener('click', () => {
+      const v = els.taskInput.value.trim();
+      if (!v) return;
+      state.tasks.unshift({ id: uid(), title: v });
+      els.taskInput.value = '';
+      render();
+    });
+    els.content.addEventListener('input', ()=>{ state.notes[0].content = els.content.innerHTML; state.notes[0].updatedAt = nowIso(); render(); });
+    document.querySelectorAll('[data-cmd]').forEach(b=>b.addEventListener('click', ()=>document.execCommand(b.dataset.cmd)));
+    render();
+
+    // expose for tests
+    globalThis.__WORKSPACE_PRO = { state, render, save, load };
+  </script>
+</body>
+</html>

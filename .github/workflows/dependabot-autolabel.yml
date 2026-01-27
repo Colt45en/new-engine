@@ -1,0 +1,31 @@
+name: Dependabot auto-label
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Add automerge label (pip-only gating)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          # List changed files in the PR and only label if it touches Python deps under `backend/`
+          files=$(gh pr view "$PR_URL" --json files -q '.files[].path' 2>/dev/null || true)
+          echo "changed files:\n$files"
+
+          # Match common Python dependency manifests in backend/
+          echo "$files" | grep -E -q '(^|\s)backend/(requirements(|-.*)\.txt|pyproject\.toml|setup\.cfg)(\s|$)'
+          if [ $? -eq 0 ]; then
+            echo "Detected Python dependency change in backend/ — adding automerge label"
+            gh pr edit "$PR_URL" --add-label automerge || echo "failed to add label (check permissions)"
+          else
+            echo "No backend Python dependency changes detected — skipping automerge label"
+          fi

@@ -1,0 +1,48 @@
+{
+  "name": "world-engine",
+  "version": "0.1.0",
+  "description": "Full-stack world engine IDE with games, stories, math, and language support",
+  "main": "backend/app/main.py",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "concurrently \"cd backend && uvicorn app.main:app --reload\" \"cd frontend && npm run dev\"",
+    "dev:backend": "cd backend && uvicorn app.main:app --reload",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "npm run build:frontend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:engine": "cd rendering-engine && mkdir -p build && cd build && cmake .. && cmake --build .",
+    "start": "npm run start:frontend",
+    "start:frontend": "cd frontend && npm start",
+    "type-check": "cd frontend && npm run type-check",
+    "lint": "cd frontend && npm run lint",
+
+    "test:e2e": "npx playwright test --config e2e/playwright/playwright.config.ts",
+    "test:e2e:raymarch": "npx playwright test e2e/playwright/raymarching.spec.ts -q",
+    "perf:raymarch:lighthouse": "node tools/ci/lighthouse-raymarch.js"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0",
+    "@playwright/test": "^1.41.2",
+    "lighthouse": "^10.0.0",
+    "chrome-launcher": "^0.16.0",
+    "minimist": "^1.2.8"
+  },
+  "keywords": [
+    "game-engine",
+    "world-engine",
+    "ide",
+    "3d-graphics",
+    "physics-simulation",
+    "real-time-collaboration"
+  ],
+  "author": "Your Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/new-engine"
+  }
+}

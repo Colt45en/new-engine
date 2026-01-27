@@ -1,0 +1,12 @@
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.6
+opentelemetry-api>=1.22
+opentelemetry-sdk>=1.22
+opentelemetry-exporter-otlp>=1.22
+opentelemetry-instrumentation-fastapi>=0.43b0
+opentelemetry-instrumentation-requests>=0.43b0
+python-json-logger>=2.0
+rapidfuzz>=3.5
+pytest>=8.0
+requests>=2.30

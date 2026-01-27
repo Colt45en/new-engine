@@ -1,0 +1,45 @@
+name: Dependabot automerge (squash)
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, ready_for_review]
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request' &&
+      github.actor == 'dependabot[bot]'
+    steps:
+      - name: Fetch dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable auto-merge (squash) when labeled automerge (pip-only guard)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PACKAGE_ECOSYSTEM: ${{ steps.meta.outputs['package-ecosystem'] }}
+        run: |
+          echo "package_ecosystem=${PACKAGE_ECOSYSTEM}"
+          if [ "${PACKAGE_ECOSYSTEM}" != "pip" ]; then
+            # Fallback: ensure changed files include backend Python dependency files
+            changed_files="$(gh pr view "$PR_URL" --json files -q '.files[].path' 2>/dev/null || true)"
+            echo "changed_files=$changed_files"
+            echo "$changed_files" | grep -E -q '(^|/)backend/.*(requirements|pyproject|setup.cfg|Pipfile|poetry.lock|requirements.*\.txt)$' || { echo "Not a pip/backend dependency change; skipping automerge."; exit 0; }
+            echo "Fallback matched backend Python dependency files — allowing automerge."
+          fi
+
+          labels="$(gh pr view "$PR_URL" --json labels -q '.labels[].name' 2>/dev/null || true)"
+          echo "labels=$labels"
+          echo "$labels" | grep -qx "automerge" || { echo "No automerge label; skipping."; exit 0; }
+          gh pr merge "$PR_URL" --auto --squash

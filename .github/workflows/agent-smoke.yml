@@ -1,0 +1,27 @@
+name: WE Agent — smoke
+
+on:
+  pull_request:
+    paths:
+      - 'we_agent_runtime/**'
+      - '.github/workflows/agent-smoke.yml'
+  workflow_dispatch: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+      - name: Install deps
+        working-directory: we_agent_runtime/agent_app
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run tests
+        working-directory: we_agent_runtime/agent_app
+        run: |
+          pytest -q
