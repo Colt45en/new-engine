@@ -28,7 +28,7 @@
     "concurrently": "^8.2.0",
     "@playwright/test": "^1.41.2",
     "lighthouse": "^10.0.0",
-    "chrome-launcher": "^0.16.0",
+    "chrome-launcher": "^1.1.0",
     "minimist": "^1.2.8"
   },
   "keywords": [
