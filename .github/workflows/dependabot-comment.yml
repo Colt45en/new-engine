@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Fetch PR context
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Add labels and comment with required CI
         uses: actions/github-script@v7
