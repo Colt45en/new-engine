@@ -2,7 +2,7 @@
 # Stable versions for Python 3.12 (recommended for production)
 
 fastapi==0.115.7
-starlette==0.40.0
+starlette==0.52.1
 uvicorn[standard]==0.30.0
 pydantic==2.8.0
 pydantic-settings==2.1.0
