@@ -86,7 +86,7 @@ class ThermodynamicSymbolicEngine:
             self.system_entropy = 0.0
             return
 
-        total_energy: float = sum(m.energy_level for m: Microstate in self.microstates.values())
+        total_energy: float = sum(m.energy_level for m in self.microstates.values())
 
         if total_energy <= 0.0:
             # fallback to uniform distribution
@@ -95,7 +95,7 @@ class ThermodynamicSymbolicEngine:
             self.system_entropy = -len(self.microstates) * p * math.log(p + 1e-10)
             return
 
-        probabilities: List[float] = [m.energy_level / total_energy for m: Microstate in self.microstates.values()]
+        probabilities: List[float] = [m.energy_level / total_energy for m in self.microstates.values()]
 
         # Shannon entropy (natural log)
         self.system_entropy = -sum(p * math.log(p + 1e-10) for p in probabilities)
@@ -259,10 +259,10 @@ class AdvancedWorldGenerator:
 
         chunks: List[ChunkMetadata] = self._generate_chunks(world_id, biome, seed, story_beats)
 
-        total_poi: int = sum(c.poi_count for c: ChunkMetadata in chunks)
-        total_npcs: int = sum(c.npc_population for c: ChunkMetadata in chunks)
-        avg_coherence: float = (sum(c.coherence_score for c: ChunkMetadata in chunks) / len(chunks)) if chunks else 0.5
-        avg_magic: float = (sum(c.magic_density for c: ChunkMetadata in chunks) / len(chunks)) if chunks else 0.3
+        total_poi: int = sum(c.poi_count for c in chunks)
+        total_npcs: int = sum(c.npc_population for c in chunks)
+        avg_coherence: float = (sum(c.coherence_score for c in chunks) / len(chunks)) if chunks else 0.5
+        avg_magic: float = (sum(c.magic_density for c in chunks) / len(chunks)) if chunks else 0.3
 
         world_data: Dict[str, Any] = {
             "id": world_id,
@@ -270,7 +270,7 @@ class AdvancedWorldGenerator:
             "seed": seed,
             "biome": biome.value,
             "story_beats": story_beats,
-            "chunks": [self._chunk_to_dict(c) for c: ChunkMetadata in chunks],
+            "chunks": [self._chunk_to_dict(c) for c in chunks],
             "metrics": {
                 "total_chunks": len(chunks),
                 "total_poi": total_poi,
@@ -293,8 +293,8 @@ class AdvancedWorldGenerator:
         chunks: List[ChunkMetadata] = []
         random.seed(seed)
 
-        for x: int in range(-1, 2):
-            for z: int in range(-1, 2):
+        for x in range(-1, 2):
+            for z in range(-1, 2):
                 chunk_id: str = f"{world_id}_chunk_{x}_{z}"
                 chunk_seed: int = seed + x * 1000 + z * 100
 

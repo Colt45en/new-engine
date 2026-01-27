@@ -1,9 +1,10 @@
 # Backend
-backend/__pycache__/
-backend/*.pyc
-backend/*.pyo
-backend/*.pyd
-backend/.Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.db
 backend/build/
 backend/develop-eggs/
 backend/dist/

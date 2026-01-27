@@ -188,9 +188,9 @@ def segment_score_rm(rm: RewardModel, seg: List[Transition]) -> torch.Tensor:
     if len(seg) == 0:
         return torch.tensor(0.0, device=DEVICE)
 
-    s: torch.Tensor = torch.stack([torch.tensor(t.s, device=DEVICE) for t: Transition in seg], dim=0)          # [T,2]
-    a: torch.Tensor = torch.tensor([t.a for t: Transition in seg], device=DEVICE, dtype=torch.long)            # [T]
-    s2: torch.Tensor = torch.stack([torch.tensor(t.s_next, device=DEVICE) for t: Transition in seg], dim=0)   # [T,2]
+    s: torch.Tensor = torch.stack([torch.tensor(t.s, device=DEVICE) for t in seg], dim=0)          # [T,2]
+    a: torch.Tensor = torch.tensor([t.a for t in seg], device=DEVICE, dtype=torch.long)            # [T]
+    s2: torch.Tensor = torch.stack([torch.tensor(t.s_next, device=DEVICE) for t in seg], dim=0)   # [T,2]
     r_hat = rm(s, a, s2)  # [T]
     return r_hat.sum()
 
@@ -258,7 +258,7 @@ def train(
         frac: float = t / eps_decay_steps
         return eps_start + frac * (eps_end - eps_start)
 
-    for t: int in range(1, steps + 1):
+    for t in range(1, steps + 1):
         q.train()
 
         # ---- Collect one transition (behavior policy = epsilon-greedy over Q)
@@ -291,11 +291,11 @@ def train(
             continue
 
         batch: List[Transition] = buf.sample(batch_size)
-        s: torch.Tensor = torch.tensor([b.s for b: Transition in batch], device=DEVICE, dtype=torch.float32)         # [B,2]
-        a: torch.Tensor = torch.tensor([b.a for b: Transition in batch], device=DEVICE, dtype=torch.long)            # [B]
-        s2: torch.Tensor = torch.tensor([b.s_next for b: Transition in batch], device=DEVICE, dtype=torch.float32)   # [B,2]
-        done_t: torch.Tensor = torch.tensor([b.done for b: Transition in batch], device=DEVICE, dtype=torch.float32) # [B]
-        r_true_t: torch.Tensor = torch.tensor([b.r_true for b: Transition in batch], device=DEVICE, dtype=torch.float32)  # [B]
+        s: torch.Tensor = torch.tensor([b.s for b in batch], device=DEVICE, dtype=torch.float32)         # [B,2]
+        a: torch.Tensor = torch.tensor([b.a for b in batch], device=DEVICE, dtype=torch.long)            # [B]
+        s2: torch.Tensor = torch.tensor([b.s_next for b in batch], device=DEVICE, dtype=torch.float32)   # [B,2]
+        done_t: torch.Tensor = torch.tensor([b.done for b in batch], device=DEVICE, dtype=torch.float32) # [B]
+        r_true_t: torch.Tensor = torch.tensor([b.r_true for b in batch], device=DEVICE, dtype=torch.float32)  # [B]
 
         # reward source: true early, learned later
         if t >= use_learned_reward_after:
@@ -327,13 +327,13 @@ def train(
         # then fit RewardModel to match those preferences.
         if t % pref_train_every == 0 and len(buf) > seg_len * 10:
             rm.train()
-            for _: int in range(pref_updates):
+            for _ in range(pref_updates):
                 seg_a: List[Transition] = buf.sample_segment(seg_len)
                 seg_b: List[Transition] = buf.sample_segment(seg_len)
 
                 # True preference label from true rewards (sum over segment)
-                Ra_true: float | int = sum(x.r_true for x: Transition in seg_a)
-                Rb_true: float | int = sum(x.r_true for x: Transition in seg_b)
+                Ra_true: float | int = sum(x.r_true for x in seg_a)
+                Rb_true: float | int = sum(x.r_true for x in seg_b)
                 y_pref: float = 1.0 if Ra_true > Rb_true else 0.0  # A preferred?
 
                 # Predicted scores from reward model

@@ -10,9 +10,9 @@ class EchoModel(LLM):
     Deterministic, offline model used for testing and CI.
     """
     def complete(self, messages: List[ChatMessage], *, temperature: float = 0.0) -> str:
-        joined: str = "\n".join(f"{m.role}:{m.content}" for m: ChatMessage in messages)
+        joined: str = "\n".join(f"{m.role}:{m.content}" for m in messages)
         h: str = hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
-        last_user: str = next((m.content for m: ChatMessage in reversed(messages) if m.role == "user"), "")
+        last_user: str = next((m.content for m in reversed(messages) if m.role == "user"), "")
         return json.dumps(
             {
                 "model": "echo",

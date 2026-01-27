@@ -38,7 +38,7 @@ class SimpleAgent:
                     pass
 
             tool_outputs = []
-            for tc: ToolCall in tool_calls:
+            for tc in tool_calls:
                 with span("agent.tool_execute", {"tool.name": tc.name}):
                     out = self.tools.call(tc.name, **(tc.args or {}))
                     tool_outputs.append({"tool": tc.name, "output": out})

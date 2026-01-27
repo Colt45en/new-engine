@@ -95,7 +95,7 @@ def train(steps: int = 2000, batch_size: int = 64, rollout_len: int = 16) -> Wor
     baseline = 0.0
     baseline_momentum = 0.98
 
-    for step: int in range(1, steps + 1):
+    for step in range(1, steps + 1):
         model.train()
         opt.zero_grad(set_to_none=True)
 
@@ -107,7 +107,7 @@ def train(steps: int = 2000, batch_size: int = 64, rollout_len: int = 16) -> Wor
         logps: List[torch.Tensor] = []
         rewards: List[torch.Tensor] = []
 
-        for _t: int in range(rollout_len):
+        for _t in range(rollout_len):
             state_vec: torch.Tensor = torch.cat([s.position, s.energy], dim=-1)
             a, logp = model.sample_action(state_vec)
             s_next: WorldState = world_step(s, a)
@@ -119,7 +119,7 @@ def train(steps: int = 2000, batch_size: int = 64, rollout_len: int = 16) -> Wor
         gamma = 0.97
         returns = []
         G: torch.Tensor = torch.zeros(batch_size, device=DEVICE)
-        for r: torch.Tensor in reversed(rewards):
+        for r in reversed(rewards):
             G: torch.Tensor = r + gamma * G
             returns.append(G)
         returns.reverse()

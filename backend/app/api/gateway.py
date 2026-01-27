@@ -106,7 +106,7 @@ async def ingest_gateway_event(
 
             return validation_result
 
-    except Exception as e: Exception:
+    except Exception as e:
         # Surface a 400 with the original exception message
         raise HTTPException(status_code=400, detail=f"Gateway ingestion failed: {e}")
 

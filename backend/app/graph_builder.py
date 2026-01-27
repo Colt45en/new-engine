@@ -89,7 +89,7 @@ def _find_relations(tokens: List[str], entities_spans: List[Tuple[int, int]]) ->
                 end: int = s1 - 1
             if start <= end:
                 between: List[str] = tokens[start : end + 1]
-                for w: str in between:
+                for w in between:
                     wl: str = w.lower()
                     if re.match(r"^[a-zA-Z]+ing$", wl) or re.match(r"^[a-zA-Z]+ed$", wl) or wl in {"is", "are", "was", "were", "jumps", "jumped", "runs", "ran", "goes", "went", "gives", "gave"}:
                         relations.append((ei, ej, "action"))
@@ -109,7 +109,7 @@ def build_graph_from_chunks(chunks: List[Dict[str, Any]]) -> Dict[str, Any]:
     we_lengths: List[int] = []
     citations: List[Dict[str, Any]] = []
 
-    for chunk: Dict[str, Any] in chunks:
+    for chunk in chunks:
         chunk: Dict[str, Any] = cast(Dict[str, Any], chunk)
         text: str = cast(str, chunk.get("text") or chunk.get("content") or "")
         chunk_id: str = cast(str, chunk.get("chunk_id") or str(uuid.uuid4()))
@@ -162,7 +162,7 @@ def build_graph_from_chunks(chunks: List[Dict[str, Any]]) -> Dict[str, Any]:
     edge_type: List[int] = []
     relation_to_type: Dict[str, int] = {r: i for i, r in enumerate(sorted(RELATION_TYPES))}
 
-    for ed: Edge in edges:
+    for ed in edges:
         src_idx: int = node_id_to_index[ed.src]
         tgt_idx: int = node_id_to_index[ed.tgt]
         edge_index.append([src_idx, tgt_idx])
@@ -178,8 +178,8 @@ def build_graph_from_chunks(chunks: List[Dict[str, Any]]) -> Dict[str, Any]:
 
     graph = {
         "schema_version": SCHEMA_VERSION,
-        "nodes": [n.__dict__ for n: Node in nodes],
-        "edges": [e.__dict__ for e: Edge in edges],
+        "nodes": [n.__dict__ for n in nodes],
+        "edges": [e.__dict__ for e in edges],
         "token_roles": {"role_vocab": ROLE_VOCAB, "roles": token_role_lists},
         "we_payload": we_payload,
         "citations": citations,
