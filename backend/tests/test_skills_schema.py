@@ -12,7 +12,7 @@ def _parse_frontmatter(text: str) -> dict:
         return {}
     fm: str | re.Any = m.group(1)
     data = {}
-    for line: str | re.Any in fm.splitlines():
+    for line in fm.splitlines():
         line: str | re.Any = line.strip()
         if not line or line.startswith('#'):
             continue
@@ -25,10 +25,10 @@ def _parse_frontmatter(text: str) -> dict:
 
 def test_all_skills_have_valid_skill_md() -> None:
     assert SKILLS_DIR.exists(), f"skills directory not found: {SKILLS_DIR}"
-    skills: list[Path] = [p for p: Path in SKILLS_DIR.iterdir() if p.is_dir()]
+    skills: list[Path] = [p for p in SKILLS_DIR.iterdir() if p.is_dir()]
     assert skills, "no skill directories found under docs/skills"
 
-    for skill: Path in skills:
+    for skill in skills:
         skill_md: Path = skill / 'SKILL.md'
         assert skill_md.exists(), f"{skill.name} missing SKILL.md"
         txt: str = skill_md.read_text(encoding='utf-8')

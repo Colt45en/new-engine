@@ -20,10 +20,10 @@ class GraphBuildIn(BaseModel):
 @router.post("/graph/build")
 async def graph_build(payload: GraphBuildIn) -> Dict[str, Any]:
     try:
-        chunks: List[Dict[str, Any]] = [c.dict() for c: ChunkIn in payload.chunks]
+        chunks: List[Dict[str, Any]] = [c.dict() for c in payload.chunks]
         graph: Dict[str, Any] = build_graph_from_chunks(chunks)
         return graph
-    except Exception as e: Exception:
+    except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 

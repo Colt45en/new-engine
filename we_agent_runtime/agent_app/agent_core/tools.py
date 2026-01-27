@@ -50,7 +50,7 @@ def default_tools() -> ToolRegistry:
             "abs": abs
         }
         code: CodeType = compile(expr, "<expr>", "eval")
-        for name: str in code.co_names:
+        for name in code.co_names:
             if name not in allowed:
                 raise ValueError(f"Disallowed name: {name}")
         return float(eval(code, {"__builtins__": {}}, allowed))

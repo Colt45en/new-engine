@@ -19,7 +19,7 @@ def test_server_health(base_url: str) -> bool:
         else:
             print(f"❌ Server health check failed: {response.status_code}")
             return False
-    except requests.exceptions.RequestException as e: requests.RequestException:
+    except requests.exceptions.RequestException as e:
         print(f"❌ Cannot connect to server at {base_url}: {e}")
         print("💡 Make sure the server is running")
         return False
@@ -46,7 +46,7 @@ def test_world_creation(base_url: str) -> tuple[Literal[False], None] | tuple[Li
 
             # Validate required fields
             required_fields: list[str] = ["id", "name", "biome", "chunks", "metrics", "bundle"]
-            missing_fields: list[str] = [f for f: str in required_fields if f not in world]
+            missing_fields: list[str] = [f for f in world]
 
             if missing_fields:
                 print(f"❌ Missing required fields: {missing_fields}")
@@ -58,7 +58,7 @@ def test_world_creation(base_url: str) -> tuple[Literal[False], None] | tuple[Li
             print(f"❌ World creation failed: {response.status_code}")
             print(f"Response: {response.text}")
             return False, None
-    except requests.exceptions.RequestException as e: requests.RequestException:
+    except requests.exceptions.RequestException as e:
         print(f"❌ World creation error: {e}")
         return False, None
 
@@ -82,7 +82,7 @@ def test_world_retrieval(base_url: str, world_id: str) -> bool:
         else:
             print(f"❌ World retrieval failed: {response.status_code}")
             return False
-    except requests.exceptions.RequestException as e: requests.RequestException:
+    except requests.exceptions.RequestException as e:
         print(f"❌ World retrieval error: {e}")
         return False
 
@@ -99,7 +99,7 @@ def test_world_listing(base_url: str) -> bool:
         else:
             print(f"❌ World listing failed: {response.status_code}")
             return False
-    except requests.exceptions.RequestException as e: requests.RequestException:
+    except requests.exceptions.RequestException as e:
         print(f"❌ World listing error: {e}")
         return False
 

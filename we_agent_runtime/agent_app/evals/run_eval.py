@@ -10,7 +10,7 @@ from agent_core.agent import SimpleAgent
 
 def load_jsonl(path: Path) -> List[Dict[str, Any]]:
     rows = []
-    for line: str in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line: str = line.strip()
         if not line:
             continue
@@ -23,7 +23,7 @@ def main() -> None:
     data: List[Dict[str, Any]] = load_jsonl(Path(__file__).parent / "dataset.jsonl")
     passed = 0
     report = []
-    for row: Dict[str, Any] in data:
+    for row in data:
         out: str = agent.run(row["input"]).answer
         expect = row.get("expect_contains", "")
         ok: bool = expect.lower() in out.lower()

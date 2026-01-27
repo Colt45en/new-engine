@@ -35,7 +35,7 @@ def graph_from_chunks_example():
     """Return a tiny graph built from example chunks using the project's graph_builder if available."""
     try:
         from backend.app.graph_builder import build_graph_from_chunks
-    except Exception as exc: Exception:
+    except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
     chunks: list[dict[str, str]] = [

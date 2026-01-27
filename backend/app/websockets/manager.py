@@ -43,10 +43,10 @@ class ConnectionManager:
 
     async def broadcast(self, message: Dict[str, Any]) -> None:
         """Broadcast a message to all connected clients"""
-        for connection: WebSocket in self.active_connections.values():
+        for connection in self.active_connections.values():
             try:
                 await connection.send_json(message)
-            except Exception as e: Exception:
+            except Exception as e:
                 # continue broadcasting to other clients even if one fails
                 print(f"Error broadcasting message: {e}")
 
@@ -55,7 +55,7 @@ class ConnectionManager:
         if client_id in self.active_connections:
             try:
                 await self.active_connections[client_id].send_json(message)
-            except Exception as e: Exception:
+            except Exception as e:
                 print(f"Error sending personal message: {e}")
 
     async def emit_event(self, event_type: str, data: Dict[str, Any]) -> None:
@@ -79,7 +79,7 @@ class ConnectionManager:
                 "id": str(w.id),
                 "name": w.name or "",
                 "description": w.description or ""
-            } for w: World in worlds]
+            } for w in worlds]
             state: Dict[str, Any] = {
                 "tick": int(self.simulation_tick),
                 "worlds": world_data
@@ -114,7 +114,7 @@ class ConnectionManager:
 
     async def get_events_since(self, last_id: int) -> List[Dict[str, Any]]:
         """Get events since a given ID for backfill"""
-        return [event for event: Dict[str, Any] in self.event_queue if event["id"] > last_id]
+        return [event for event in self.event_queue if event["id"] > last_id]
 
     async def handle_command(self, client_id: str, command: str | None, params: Dict[str, Any]) -> None:
         """Handle incoming control commands"""
@@ -196,7 +196,7 @@ class ConnectionManager:
         
         elif command == "step_simulation":
             n_steps = params.get("n", 1)
-            for _: int in range(n_steps):
+            for _ in range(n_steps):
                 self.simulation_tick += 1
                 await self.record_state_hash()
                 await self.emit_event("tick", {"tick": self.simulation_tick})
@@ -213,7 +213,7 @@ class ConnectionManager:
                     "name": w.name,
                     "description": w.description,
                     "created_at": w.created_at.isoformat()
-                } for w: World in worlds]
+                } for w in worlds]
                 await self.send_personal(client_id, {"type": "worlds_list", "worlds": worlds_list})
             finally:
                 db.close()

@@ -41,9 +41,9 @@ class AdvancedWorldGenerator:
         chunks: List[Dict[str, Any]] = self._generate_chunks(world_id, biome, seed, story_beats)
 
         # Calculate metrics
-        total_poi: int = sum(int(chunk["poi_count"]) for chunk: Dict[str, Any] in chunks)
-        total_npcs: int = sum(int(chunk["npc_population"]) for chunk: Dict[str, Any] in chunks)
-        avg_coherence: float = (sum(float(chunk["coherence_score"]) for chunk: Dict[str, Any] in chunks) / len(chunks)) if chunks else 0.5
+        total_poi: int = sum(int(chunk["poi_count"]) for chunk in chunks)
+        total_npcs: int = sum(int(chunk["npc_population"]) for chunk in chunks)
+        avg_coherence: float = (sum(float(chunk["coherence_score"]) for chunk in chunks) / len(chunks)) if chunks else 0.5
 
         world_data: Dict[str, Any] = {
             "id": world_id,
@@ -116,8 +116,8 @@ class AdvancedWorldGenerator:
 
         # Deterministic per-world chunk generation (stable results for same seed)
         # derive chunk seeds from world seed + coordinates (keep deterministic); avoid unused rng
-        for x: int in range(-1, 2):
-            for z: int in range(-1, 2):
+        for x in range(-1, 2):
+            for z in range(-1, 2):
                 chunk_id: str = f"{world_id}_chunk_{x}_{z}"
                 chunk_seed: int = seed + x * 1000 + z * 100
 

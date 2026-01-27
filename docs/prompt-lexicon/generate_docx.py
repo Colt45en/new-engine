@@ -22,7 +22,7 @@ def md_to_docx(src: Path, dest: Path) -> None:
     txt: str = src.read_text(encoding="utf-8")
     doc = Document()
     # Simple conversion: treat Markdown headings and paragraphs naively.
-    for line: str in txt.splitlines():
+    for line in txt.splitlines():
         line: str = line.rstrip()
         if not line:
             doc.add_paragraph("")
