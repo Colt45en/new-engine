@@ -27,7 +27,7 @@ jobs:
           python generate_docx.py optimize-lexicon.md optimize-lexicon.docx
       - name: Upload generated .docx
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: optimize-lexicon-docx
           path: docs/prompt-lexicon/optimize-lexicon.docx
