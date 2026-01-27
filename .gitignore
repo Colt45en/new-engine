@@ -23,6 +23,7 @@ backend/venv/
 backend/.venv/
 backend/.env
 backend/.DS_Store
+backend/*.db
 
 # Frontend
 frontend/node_modules/
