@@ -29,7 +29,7 @@ jobs:
           python we_agent_runtime/agent_app/scripts/generate_chain_scene.py --json > scene.json
           cat scene.json
       - name: Post PR comment with sample scene
-        uses: actions/github-script@v6
+        uses: actions/github-script@v8
         with:
           script: |
             const fs = require('fs');
