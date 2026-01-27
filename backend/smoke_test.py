@@ -46,7 +46,7 @@ def test_world_creation(base_url: str) -> tuple[Literal[False], None] | tuple[Li
 
             # Validate required fields
             required_fields: list[str] = ["id", "name", "biome", "chunks", "metrics", "bundle"]
-            missing_fields: list[str] = [f for f in world]
+            missing_fields: list[str] = [f for f in required_fields if f not in world]
 
             if missing_fields:
                 print(f"❌ Missing required fields: {missing_fields}")
