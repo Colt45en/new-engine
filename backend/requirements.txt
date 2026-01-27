@@ -13,7 +13,7 @@ websockets==12.0
 aioredis==2.0.1
 
 # Database drivers
-psycopg2-binary==2.9.9
+psycopg2-binary==2.9.11
 pymongo==4.6.0
 motor==3.3.2
 
